@@ -35,7 +35,9 @@ AlwaysOn is free. If it saves you some hassle, you can say thanks with a coffee:
 - Save energy in Low Power Mode or when the Mac runs hot.
 - Skip input while you're using the Mac, or while no chat or meeting app is running.
 - Pause while the Mac sleeps, locks, or switches users.
-- Run quick timers, or start sessions on a work hours schedule with per-day hours, a daily break, and days off.
+- Run quick timers, or start sessions on a work hours schedule with per-day hours, overnight shifts, a daily break, and days off.
+- Start a session when an app such as Zoom opens, and end it when the app quits.
+- Get a warning 5 minutes before a session ends, with a button to add 30 minutes.
 - Keep online or switch profiles while a macOS Focus is on.
 - Keep online until a chosen time or until a calendar event ends.
 - Keep online while a terminal command runs, with the `alwayson` CLI.
@@ -123,6 +125,17 @@ It uses a macOS power assertion, which costs nothing while held. AlwaysOn releas
 
 **Settings > General > Target Apps > Only while a target app is running** skips input while none of the apps you select is running. The list offers Microsoft Teams, Teams Classic, Slack, Zoom, and Discord. **Add App…** adds any other app on your Mac, and the minus button next to an app you added removes it. A chat app open in a browser tab counts as the browser, so add the browser or install the chat as its own app.
 
+### Start with apps
+
+**Settings > General > Start with Apps > Start when an app opens** starts a session when an app you select opens, and ends it when the last of the selected apps quits. The list offers the same apps as Target Apps, with its own selection.
+
+- Closing an app's window doesn't quit it. Zoom, for example, keeps running after a meeting until you quit it.
+- A session that is already running or paused is left alone, and a session you stop stays stopped until a selected app opens again.
+- If you pause and resume the session yourself, it becomes yours and keeps running after the app quits.
+- If the last app quits during work hours, a work hours session takes over.
+- A selected app that is already open starts a session when you select it, when AlwaysOn launches, and when joining a Wi-Fi network switches the profile. Switching profiles yourself never starts one.
+- Apps without a Dock icon can't be added, because macOS doesn't report when they open.
+
 ## The menu
 
 The menu opens with a status card. It shows whether AlwaysOn is keeping you online, the time left (or time elapsed, for a session with no end), what started the session, when it ends, and today's online time. A ring empties as a timed session runs out.
@@ -134,7 +147,7 @@ The menu opens with a status card. It shows whether AlwaysOn is keeping you onli
   - If the Mac sleeps past the resume time, the session resumes when the Mac wakes.
   - AlwaysOn keeps a timed pause in memory, so quitting AlwaysOn clears it.
 - **Keep online for** 30m, 1h, 2h, or 4h starts a timed session in one click. During a timed session the same row becomes **Add time** (+15m to +2h). During an unlimited session it becomes **Stop after**.
-- Short notices explain the current state. They say why the last session ended (a timer, work hours, a Focus turning off, a revoked permission, or a safety stop). They also say when simulation is waiting for a target app and when work hours next start or end. On a workday, **Skip Today** next to the work hours notice turns off today's work hours, and **Undo** brings them back.
+- Short notices explain the current state. They say why the last session ended (a timer, work hours, a Focus turning off, your apps quitting, a revoked permission, or a safety stop). They also say when simulation is waiting for a target app and when work hours next start or end. On a workday, **Skip Today** next to the work hours notice turns off today's work hours, and **Undo** brings them back.
 - A strip of the latest input attempts shows what AlwaysOn has been sending. Click it to open the Pulse Log.
 
 **Settings > General > Activity > Global hotkey** turns the system-wide shortcut on or off. Click the shortcut to record a new one. It must include ⌘, ⌥, or ⌃ unless it's a function key. Esc cancels recording, and **Reset** returns to ⌥⌘K. If another app already uses the shortcut, Settings tells you.
@@ -169,6 +182,10 @@ AlwaysOn won't start the session if the time has passed or Accessibility permiss
 
 AlwaysOn asks for calendar access only when you choose **Load Calendar Events**. It reads event titles and times and never changes your calendar. If you deny access, the **Time** tab still works. To allow access later, open **System Settings > Privacy & Security > Calendars**. On macOS 14 and later AlwaysOn needs **Full Access**, because add-only access can't read events.
 
+## Before a session ends
+
+With notifications on, AlwaysOn warns you 5 minutes before a running session reaches its end time. **+30 Minutes** in the notification moves the end later, and **Let It End** leaves it. This covers timers, Until sessions, and any other session with an end time. There is no warning when a session is set to end within 5 minutes, while it's paused, when work hours end, or for the 24-hour limit of a command session.
+
 ## Check what AlwaysOn sent
 
 Click the activity strip in the menu to open the Pulse Log. It shows totals for Posted, Skipped, Paused, and Problems, a timeline of the last 60 attempts, and a list you can filter by category. Each entry shows its time, its outcome, and the reason.
@@ -195,9 +212,10 @@ The list shows the newest 200 entries. The totals count from launch or the last 
 
 **Settings > Schedule** starts a session when work hours begin. When they end, it stops a session that work hours started. Manual starts and stops always win.
 
+- An end time earlier than the start makes an overnight shift, such as 10:00 PM to 6:00 AM. The shift belongs to the day it starts on, so with Friday active, Friday's shift runs into Saturday morning.
 - **Hours by Day** gives a weekday its own hours, such as a shorter Friday. Other days use the default start and end.
 - **Break** pauses work hours at the same time every day, such as lunch. A session that work hours started stops at the break and starts again when the break ends.
-- **Days Off** lists dates with no work hours, such as holidays. **Skip Today** in the menu adds today. AlwaysOn clears past dates on its own.
+- **Days Off** lists dates with no work hours, such as holidays. **Skip Today** in the menu adds today. After midnight in an overnight shift it reads **Skip This Shift** and skips the one under way. AlwaysOn clears past dates on its own.
   - **Find Days Off in Calendar…** looks at the next 60 days and lists workdays whose work hours are fully covered by an out-of-office event or an all-day event. Out-of-office days start ticked; other all-day events start unticked. Only the days you choose are added, and AlwaysOn saves the dates, not the events. It asks for calendar access the first time you use it, and never reads your calendar otherwise.
 
 Work hours wake AlwaysOn only at the next start, break, or end.
@@ -214,7 +232,7 @@ Add AlwaysOn to a Focus in **System Settings > Focus > (a Focus) > Focus Filters
 
 A profile holds the settings for one place or setup. **Settings > Profiles** lists them; click one to switch to it, which stops the current session. Changes you make in Settings are saved to the active profile.
 
-Each profile keeps its own activity interval and input method, pacing, **Only simulate when idle**, auto-disable timer, target apps, **Prevent sleep**, both safety stops, work hours, and Wi-Fi networks. The global hotkey, the menu bar style, permissions, notifications, and launch at login are the same for every profile.
+Each profile keeps its own activity interval and input method, pacing, **Only simulate when idle**, auto-disable timer, target apps, apps that start a session, **Prevent sleep**, both safety stops, work hours, and Wi-Fi networks. The global hotkey, the menu bar style, permissions, notifications, and launch at login are the same for every profile.
 
 Right-click a profile and choose **Duplicate** to copy it. The copy has the same settings but no Wi-Fi networks, because a network belongs to one profile. When you update from a version where these settings were shared, every profile starts with the values you had.
 
@@ -230,7 +248,7 @@ macOS shows Wi-Fi network names only to apps with Location access, so turning th
 
 ## Activity history
 
-**Settings > Activity** shows today's online time, the total for the last 7 days, and a daily chart. The chart splits each day by what started the session: manual, work hours, timer, Until, command, or Focus. The menu shows today's total next to the status.
+**Settings > Activity** shows today's online time, the total for the last 7 days, and a daily chart. The chart splits each day by what started the session: manual, work hours, timer, Until, command, Focus, or app. The menu shows today's total next to the status.
 
 <p align="center">
   <picture>
