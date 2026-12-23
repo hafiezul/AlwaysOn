@@ -36,7 +36,8 @@ PACKAGES_DIR="${PACKAGES_DIR:-"$BUILD_DIR/SourcePackages"}"
 
 # Coverage stays off: the scheme otherwise instruments Release builds too, which
 # makes the app bigger and the CLI write default.profraw into the user's current
-# folder.
+# folder. Symbols are stripped from the binaries and kept in the .dSYM bundles
+# next to the app.
 xcodebuild \
   -project AlwaysOn.xcodeproj \
   -scheme AlwaysOn \
@@ -47,6 +48,8 @@ xcodebuild \
   -arch arm64 -arch x86_64 \
   ONLY_ACTIVE_ARCH=NO \
   CLANG_COVERAGE_MAPPING=NO \
+  DEPLOYMENT_POSTPROCESSING=YES \
+  STRIP_INSTALLED_PRODUCT=YES \
   MARKETING_VERSION="$VERSION" \
   CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
   SPARKLE_PUBLIC_ED_KEY="$SPARKLE_PUBLIC_ED_KEY" \
