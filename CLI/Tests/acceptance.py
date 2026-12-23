@@ -254,6 +254,15 @@ class CommandHelperAcceptance(unittest.TestCase):
     def test_help(self):
         self.assertEqual(self.invoke('--help').returncode, 0)
 
+    def test_leaves_nothing_in_the_current_folder(self):
+        # A build with coverage instrumentation writes default.profraw on exit
+        folder = self.root / 'work'
+        folder.mkdir()
+        env = {k: v for k, v in self.env.items() if k != 'LLVM_PROFILE_FILE'}
+        result = subprocess.run([str(self.helper), 'help'], env=env, cwd=folder, text=True, capture_output=True)
+        self.assertEqual((result.returncode, result.stderr), (0, ''))
+        self.assertEqual(list(folder.iterdir()), [])
+
     def test_status_reports_the_running_app(self):
         self.write_status()
         result = self.invoke('status')
