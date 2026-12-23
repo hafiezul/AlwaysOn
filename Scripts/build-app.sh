@@ -34,6 +34,9 @@ PACKAGES_DIR="${PACKAGES_DIR:-"$BUILD_DIR/SourcePackages"}"
   -onlyUsePackageVersionsFromResolvedFile \
   -resolvePackageDependencies
 
+# Coverage stays off: the scheme otherwise instruments Release builds too, which
+# makes the app bigger and the CLI write default.profraw into the user's current
+# folder.
 xcodebuild \
   -project AlwaysOn.xcodeproj \
   -scheme AlwaysOn \
@@ -43,6 +46,7 @@ xcodebuild \
   -disableAutomaticPackageResolution \
   -arch arm64 -arch x86_64 \
   ONLY_ACTIVE_ARCH=NO \
+  CLANG_COVERAGE_MAPPING=NO \
   MARKETING_VERSION="$VERSION" \
   CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
   SPARKLE_PUBLIC_ED_KEY="$SPARKLE_PUBLIC_ED_KEY" \
@@ -64,6 +68,13 @@ sign() {
 # validation needs an Apple Team ID, which a self-signed certificate lacks.
 CLI_PATH="$APP_PATH/Contents/Helpers/alwayson"
 test -x "$CLI_PATH"
+for binary in "$APP_PATH/Contents/MacOS/AlwaysOn" "$CLI_PATH"; do
+  # Read all of otool's output: with pipefail, grep -q could end it early and hide a match
+  if otool -l "$binary" | grep __llvm_prf >/dev/null; then
+    echo "$binary contains code coverage instrumentation" >&2
+    exit 1
+  fi
+done
 sign "$CLI_PATH"
 
 SPARKLE="$APP_PATH/Contents/Frameworks/Sparkle.framework"
