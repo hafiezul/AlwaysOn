@@ -8,7 +8,6 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 import Lenis from "lenis";
-import { startPresence } from "./presence.js";
 import { startContours } from "./contours.js";
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
@@ -190,8 +189,19 @@ function setupHero() {
     card.classList.add("is-flash");
   };
 
-  const avatar = startPresence(stage, { onPress, reduce });
-  if (!avatar) stage.classList.add("is-fallback");
+  // three.js is most of the page's script, so the avatar loads on its own and
+  // the loader doesn't wait for it. It joins in whenever it's ready.
+  let avatar = null;
+  let introduced = false;
+  let scrolled = 0;
+  import("./presence.js")
+    .then(({ startPresence }) => {
+      avatar = startPresence(stage, { onPress, reduce });
+      if (!avatar) return stage.classList.add("is-fallback");
+      avatar.setScroll(scrolled);
+      if (introduced) avatar.intro();
+    })
+    .catch(() => stage.classList.add("is-fallback"));
   const press = () => {
     if (avatar) avatar.press();
     else {
@@ -220,7 +230,10 @@ function setupHero() {
       start: "top top",
       end: "bottom top",
       scrub: true,
-      onUpdate: (self) => avatar?.setScroll(self.progress),
+      onUpdate: (self) => {
+        scrolled = self.progress;
+        avatar?.setScroll(scrolled);
+      },
     });
     gsap.to(".hero-title", {
       yPercent: -40,
@@ -238,6 +251,7 @@ function setupHero() {
 
   return {
     intro() {
+      introduced = true;
       avatar?.intro();
       if (reduce) return;
       gsap.to(lines, { yPercent: 0, duration: 1.4, ease: "expo.out", stagger: 0.1, delay: 0.15 });

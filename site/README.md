@@ -9,7 +9,7 @@ The landing page, served by a Cloudflare Worker with static assets. It fits in t
   - The background fades between paper and ink as sections pass. Every colour that depends on it reads `--bg` and `--fg`, set at the top of `styles.css`. Green always means Available and yellow always means Away.
   - With reduced motion, the page skips the loader, smooth scrolling and pinning, and the avatar stays still.
 - `public/images/` holds 2x copies of the dark README screenshots. They were made with Real-ESRGAN (`realesrgan-x4plus`, 4x, then scaled down to 2x and saved as WebP at quality 90). Regenerate them when the README screenshots change.
-- `build.mjs` copies `public/` and the app icon into `dist/` and bundles `client/main.js` with esbuild, which keeps only the parts of three.js it uses (about 195 KB gzipped). `node build.mjs --watch` rebuilds on every save, which `npm run dev` uses.
+- `build.mjs` copies `public/` and the app icon into `dist/` and bundles `client/main.js` with esbuild. The avatar and the parts of three.js it uses go into a separate file that loads once the page is running, so the page starts with about 60 KB of gzipped script instead of about 200 KB. `node build.mjs --watch` rebuilds on every save, which `npm run dev` uses.
 - `src/worker.js` serves `dist/` and adds these routes. They're listed under `run_worker_first` in `wrangler.jsonc`; without that, a browser that navigates to one gets the 404 page and the Worker never runs.
   - `/download` sends browsers to `/#download`, where the page skips the loader, shows the download section with the install steps, and starts the download. Other clients, such as curl, are redirected to the DMG.
   - `/download/dmg` redirects to the newest DMG, or to the Releases page if the appcast can't be read.
