@@ -88,23 +88,31 @@ extension AppState {
 
     // MARK: - Skipped Days
 
-    /// Skips work hours on a day, or brings them back. Skipping today ends a
+    /// Skips today's work hours, or brings them back. After midnight in an
+    /// overnight shift that means the shift under way. Skipping ends a
     /// session that work hours started, like work hours ending.
-    func setWorkHoursSkipped(_ skipped: Bool, on date: Date = Date()) {
+    func setWorkHoursSkipped(_ skipped: Bool) {
         var schedule = workScheduleManager.schedule
-        schedule.pruneSkippedDays(before: Date())
-        schedule.setSkipped(skipped, on: date)
+        let now = Date()
+        schedule.pruneSkippedDays(before: now)
+        schedule.setSkipped(skipped, on: schedule.shiftDay(for: now))
         workScheduleManager.schedule = schedule
     }
 
     /// What the menu can offer for today's work hours
     enum TodayScheduleAction { case skip, undoSkip }
 
+    /// Whether the menu's skip button is about a shift that began yesterday
+    var isInShiftFromYesterday: Bool {
+        !Calendar.current.isDateInToday(workScheduleManager.schedule.shiftDay(for: Date()))
+    }
+
     var todayScheduleAction: TodayScheduleAction? {
         let schedule = workScheduleManager.schedule
         let now = Date()
-        guard schedule.isEnabled, schedule.isWorkday(now) else { return nil }
-        if schedule.isSkipped(now) { return .undoSkip }
+        let shiftDay = schedule.shiftDay(for: now)
+        guard schedule.isEnabled, schedule.isWorkday(shiftDay) else { return nil }
+        if schedule.isSkipped(shiftDay) { return .undoSkip }
         guard let end = schedule.workdayEnd(on: now), end > now else { return nil }
         return .skip
     }

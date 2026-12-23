@@ -14,7 +14,8 @@ struct WorkSchedule: Codable, Equatable {
     /// Start time as minutes from midnight (e.g., 9:00 AM = 540)
     var startTimeMinutes: Int
     
-    /// End time as minutes from midnight (e.g., 5:00 PM = 1020)
+    /// End time as minutes from midnight (e.g., 5:00 PM = 1020). Earlier than
+    /// the start for an overnight shift, which ends the next day.
     var endTimeMinutes: Int
 
     /// Hours for particular weekdays that differ from the start and end above
@@ -56,16 +57,29 @@ struct WorkSchedule: Codable, Equatable {
     /// Whether the given time falls within the scheduled work hours
     func isWithinSchedule(on date: Date, calendar: Calendar = .current) -> Bool {
         guard isEnabled else { return false }
-        let currentMinutes = calendar.component(.hour, from: date) * 60 + calendar.component(.minute, from: date)
-        return windows(on: date, calendar: calendar).contains { $0.contains(currentMinutes) }
+        return workPeriods(around: date, calendar: calendar).contains { $0.start <= date && date < $0.end }
     }
 
     // MARK: - Days, Hours, and Breaks
 
+    /// The start and end for days without their own hours
+    var defaultHours: MinuteRange {
+        get { MinuteRange(startMinutes: startTimeMinutes, endMinutes: endTimeMinutes) }
+        set {
+            startTimeMinutes = newValue.startMinutes
+            endTimeMinutes = newValue.endMinutes
+        }
+    }
+
+    /// Whether any active day's shift runs past midnight
+    var hasOvernightHours: Bool {
+        activeDays.contains { hours(forWeekday: $0).crossesMidnight }
+    }
+
     /// Start and end minutes for a weekday: its custom hours, or the default
     func hours(forWeekday weekday: Int) -> MinuteRange {
         if let custom = customHours.first(where: { $0.weekday == weekday }) { return custom.range }
-        return MinuteRange(startMinutes: startTimeMinutes, endMinutes: endTimeMinutes)
+        return defaultHours
     }
 
     /// Whether a weekday has hours of its own
@@ -81,26 +95,60 @@ struct WorkSchedule: Codable, Equatable {
         customHours.sort { $0.weekday < $1.weekday }
     }
 
-    /// The work periods on the day containing `date`, as minutes from
-    /// midnight, earliest first. Empty on inactive or skipped days. A break
-    /// splits the day's hours in two.
+    /// The work periods of the shift that starts on the day containing `date`,
+    /// as minutes from that day's midnight, earliest first. An overnight shift
+    /// runs past 1440. Empty on inactive or skipped days. A break splits the
+    /// shift in two.
     func windows(on date: Date, calendar: Calendar = .current) -> [MinuteRange] {
         let weekday = calendar.component(.weekday, from: date)
         guard activeDays.contains(weekday), !isSkipped(date, calendar: calendar) else { return [] }
-        let dayHours = hours(forWeekday: weekday)
-        guard let breakTime, breakTime.startMinutes < dayHours.endMinutes, breakTime.endMinutes > dayHours.startMinutes else {
-            return [dayHours]
+        let shift = hours(forWeekday: weekday).unwrapped
+        guard shift.startMinutes < shift.endMinutes else { return [] }
+        guard let pause = breakTime?.unwrapped, pause.startMinutes < pause.endMinutes else { return [shift] }
+        // The break comes at the same clock time every day, so an overnight
+        // shift can meet the one before or after midnight
+        return [-MinuteRange.day, 0, MinuteRange.day].reduce([shift]) { windows, offset in
+            let daily = MinuteRange(startMinutes: pause.startMinutes + offset, endMinutes: pause.endMinutes + offset)
+            return windows.flatMap { $0.removing(daily) }
         }
-        return [MinuteRange(startMinutes: dayHours.startMinutes, endMinutes: breakTime.startMinutes),
-                MinuteRange(startMinutes: breakTime.endMinutes, endMinutes: dayHours.endMinutes)]
-            .filter { $0.startMinutes < $0.endMinutes }
     }
 
-    /// When work hours finish on the day containing `date` (after any break),
-    /// nil when that day has none
+    /// The same work periods as moments in time. Built from calendar dates
+    /// rather than fixed second offsets, so they stay correct across daylight
+    /// saving changes.
+    func workPeriods(startingOn date: Date, calendar: Calendar = .current) -> [DateInterval] {
+        windows(on: date, calendar: calendar).compactMap { window in
+            guard let start = MinuteRange.moment(window.startMinutes, on: date, calendar: calendar),
+                  let end = MinuteRange.moment(window.endMinutes, on: date, calendar: calendar),
+                  start < end else { return nil }
+            return DateInterval(start: start, end: end)
+        }
+    }
+
+    /// Work periods that can touch the day containing `date`: its own shift and
+    /// the one from the day before, which may run past midnight
+    private func workPeriods(around date: Date, calendar: Calendar) -> [DateInterval] {
+        [-1, 0].compactMap { calendar.date(byAdding: .day, value: $0, to: calendar.startOfDay(for: date)) }
+            .flatMap { workPeriods(startingOn: $0, calendar: calendar) }
+    }
+
+    /// The day whose shift `date` belongs to: yesterday until an overnight
+    /// shift that began then is over, even a skipped one, and today otherwise
+    func shiftDay(for date: Date, calendar: Calendar = .current) -> Date {
+        let today = calendar.startOfDay(for: date)
+        guard let yesterday = calendar.date(byAdding: .day, value: -1, to: today),
+              isWorkday(yesterday, calendar: calendar) else { return today }
+        let shift = hours(forWeekday: calendar.component(.weekday, from: yesterday))
+        guard shift.crossesMidnight,
+              let end = MinuteRange.moment(shift.unwrapped.endMinutes, on: yesterday, calendar: calendar),
+              date < end else { return today }
+        return yesterday
+    }
+
+    /// When the shift that `date` belongs to finishes (after any break), nil
+    /// when that day has none. For an overnight shift that is the next morning.
     func workdayEnd(on date: Date, calendar: Calendar = .current) -> Date? {
-        guard let last = windows(on: date, calendar: calendar).last else { return nil }
-        return calendar.date(bySettingHour: last.endMinutes / 60, minute: last.endMinutes % 60, second: 0, of: date)
+        workPeriods(startingOn: shiftDay(for: date, calendar: calendar), calendar: calendar).last?.end
     }
 
     // MARK: - Skipped Days
@@ -121,10 +169,11 @@ struct WorkSchedule: Codable, Equatable {
     }
 
     /// Drops skipped days before the day containing `date`, so the list
-    /// doesn't grow forever. Keys sort chronologically as strings.
+    /// doesn't grow forever. A skipped overnight shift stays until it would
+    /// have ended. Keys sort chronologically as strings.
     mutating func pruneSkippedDays(before date: Date, calendar: Calendar = .current) {
-        let today = Self.dayKey(for: date, calendar: calendar)
-        skippedDays = skippedDays.filter { $0 >= today }
+        let oldest = Self.dayKey(for: shiftDay(for: date, calendar: calendar), calendar: calendar)
+        skippedDays = skippedDays.filter { $0 >= oldest }
     }
 
     /// Whether the day containing `date` would have work hours if it weren't skipped
@@ -157,22 +206,10 @@ struct WorkSchedule: Codable, Equatable {
     init(isEnabled: Bool = false, activeDays: Set<Int> = [2, 3, 4, 5, 6], startTimeMinutes: Int = 540, endTimeMinutes: Int = 1020) {
         self.isEnabled = isEnabled
         self.activeDays = activeDays
-        // Ensure valid time range (start < end with minimum 1 minute gap)
-        let validatedStart = max(0, min(startTimeMinutes, 1438)) // Max 23:58 to allow 1 min for end
-        let validatedEnd = max(validatedStart + 1, min(endTimeMinutes, 1439)) // Min 1 min after start, max 23:59
-        self.startTimeMinutes = validatedStart
-        self.endTimeMinutes = validatedEnd
+        let hours = MinuteRange(startMinutes: startTimeMinutes, endMinutes: endTimeMinutes).validated
+        self.startTimeMinutes = hours.startMinutes
+        self.endTimeMinutes = hours.endMinutes
     }
-    
-    // MARK: - Validation
-    
-    /// Whether the schedule has valid time settings (start < end)
-    var isValidTimeRange: Bool {
-        startTimeMinutes < endTimeMinutes
-    }
-    
-    /// Minimum gap between start and end times in minutes
-    static let minimumTimeGap = 1
     
     // MARK: - Static Defaults
     
@@ -219,22 +256,22 @@ struct WorkSchedule: Codable, Equatable {
     }()
     
     /// The next moment after `date` when the schedule starts or ends, nil when it never changes.
-    /// Built from calendar dates rather than fixed second offsets so it stays correct across
-    /// daylight saving changes.
+    /// Shifts that touch or overlap count as one, so nothing changes between them.
     func nextTransition(after date: Date, calendar: Calendar = .current) -> Date? {
         guard isEnabled, !activeDays.isEmpty else { return nil }
         let today = calendar.startOfDay(for: date)
         // Look far enough ahead to clear a long run of skipped days
         for dayOffset in 0...Self.transitionSearchDays {
             guard let day = calendar.date(byAdding: .day, value: dayOffset, to: today) else { continue }
-            for window in windows(on: day, calendar: calendar) {
-                for minutes in [window.startMinutes, window.endMinutes] {
-                    if let moment = calendar.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: day),
-                       moment > date {
-                        return moment
-                    }
+            let change = workPeriods(around: day, calendar: calendar)
+                .flatMap { [$0.start, $0.end] }
+                .filter { $0 > date && calendar.isDate($0, inSameDayAs: day) }
+                .sorted()
+                .first {
+                    isWithinSchedule(on: $0, calendar: calendar)
+                        != isWithinSchedule(on: $0.addingTimeInterval(-1), calendar: calendar)
                 }
-            }
+            if let change { return change }
         }
         return nil
     }
@@ -247,7 +284,7 @@ struct WorkSchedule: Codable, Equatable {
         guard let next = nextTransition(after: now, calendar: calendar) else { return nil }
         let time = next.formatted(date: .omitted, time: .shortened)
         if isWithinSchedule(on: now, calendar: calendar) {
-            let hasBreakAhead = windows(on: now, calendar: calendar).count > 1 && next != workdayEnd(on: now, calendar: calendar)
+            let hasBreakAhead = workdayEnd(on: now, calendar: calendar).map { next < $0 } ?? false
             return hasBreakAhead ? "Work hours until \(time), then a break" : "Work hours until \(time)"
         }
         let day: String
@@ -259,8 +296,10 @@ struct WorkSchedule: Codable, Equatable {
         } else {
             day = next.formatted(.dateTime.weekday(.wide))
         }
-        let skippedToday = isSkipped(now, calendar: calendar) && isWorkday(now, calendar: calendar)
-        return (skippedToday ? "Skipping today · " : "") + "Work hours start \(day) at \(time)"
+        let shiftDay = shiftDay(for: now, calendar: calendar)
+        let isSkipping = isSkipped(shiftDay, calendar: calendar) && isWorkday(shiftDay, calendar: calendar)
+        let skipped = calendar.isDate(shiftDay, inSameDayAs: now) ? "Skipping today · " : "Skipping this shift · "
+        return (isSkipping ? skipped : "") + "Work hours start \(day) at \(time)"
     }
 
     /// Time until work hours next start, nil while within them or when they never start
@@ -278,19 +317,76 @@ struct WorkSchedule: Codable, Equatable {
 
 // MARK: - Hours Types
 
-/// A span of the day in minutes from midnight, start inclusive, end exclusive
+/// A span of the day in minutes from midnight, start inclusive, end exclusive.
+/// An end before the start is on the next day.
 struct MinuteRange: Codable, Equatable {
+    /// Minutes in a day
+    static let day = 24 * 60
+
     var startMinutes: Int
     var endMinutes: Int
 
-    func contains(_ minutes: Int) -> Bool {
-        minutes >= startMinutes && minutes < endMinutes
+    var crossesMidnight: Bool { endMinutes < startMinutes }
+
+    /// The same span with an end on the next day counted past 1440, so the
+    /// end always follows the start
+    var unwrapped: MinuteRange {
+        MinuteRange(startMinutes: startMinutes, endMinutes: crossesMidnight ? endMinutes + Self.day : endMinutes)
     }
 
-    /// Clamped into the day with the end at least a minute after the start
+    /// How many minutes the span lasts
+    var length: Int { unwrapped.endMinutes - startMinutes }
+
+    /// Both ends clamped into the day, and never equal
     var validated: MinuteRange {
-        let start = max(0, min(startMinutes, 1438))
-        return MinuteRange(startMinutes: start, endMinutes: max(start + 1, min(endMinutes, 1439)))
+        let start = max(0, min(startMinutes, Self.day - 1))
+        let end = max(0, min(endMinutes, Self.day - 1))
+        guard start == end else { return MinuteRange(startMinutes: start, endMinutes: end) }
+        let earlier = min(start, Self.day - 2)
+        return MinuteRange(startMinutes: earlier, endMinutes: earlier + 1)
+    }
+
+    /// What is left of this span without `other`. Both must be unwrapped.
+    func removing(_ other: MinuteRange) -> [MinuteRange] {
+        guard other.startMinutes < endMinutes, other.endMinutes > startMinutes else { return [self] }
+        return [MinuteRange(startMinutes: startMinutes, endMinutes: other.startMinutes),
+                MinuteRange(startMinutes: other.endMinutes, endMinutes: endMinutes)]
+            .filter { $0.startMinutes < $0.endMinutes }
+    }
+
+    // MARK: Editing
+
+    /// A new start with the end left alone; an end before it is the next day
+    func settingStart(_ minutes: Int) -> MinuteRange {
+        MinuteRange(startMinutes: minutes, endMinutes: endMinutes == minutes ? (minutes + 1) % Self.day : endMinutes)
+    }
+
+    /// A new end with the start left alone; an end before it is the next day
+    func settingEnd(_ minutes: Int) -> MinuteRange {
+        MinuteRange(startMinutes: startMinutes == minutes ? (minutes + Self.day - 1) % Self.day : startMinutes, endMinutes: minutes)
+    }
+
+    /// Moves the whole span to a new start, keeping its length
+    func movingStart(to minutes: Int) -> MinuteRange {
+        MinuteRange(startMinutes: minutes, endMinutes: (minutes + length) % Self.day)
+    }
+
+    /// A new end for a break. An end just before the start means a shorter
+    /// break was wanted, not one of nearly a day, so the start gives way.
+    func settingBreakEnd(_ minutes: Int) -> MinuteRange {
+        let changed = settingEnd(minutes)
+        guard changed.length > Self.day / 2 else { return changed }
+        return MinuteRange(startMinutes: (minutes + Self.day - 1) % Self.day, endMinutes: minutes)
+    }
+
+    // MARK: Times
+
+    /// The moment `minutes` after midnight by the clock on the day containing
+    /// `date`; 1440 and up is the next day
+    static func moment(_ minutes: Int, on date: Date, calendar: Calendar = .current) -> Date? {
+        guard let target = calendar.date(byAdding: .day, value: minutes / day, to: calendar.startOfDay(for: date)) else { return nil }
+        let clock = minutes % day
+        return calendar.date(bySettingHour: clock / 60, minute: clock % 60, second: 0, of: target)
     }
 
     /// "12:00 PM – 1:00 PM"
@@ -299,8 +395,7 @@ struct MinuteRange: Codable, Equatable {
     }
 
     static func format(_ minutes: Int) -> String {
-        let date = Calendar.current.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: Date()) ?? Date()
-        return date.formatted(date: .omitted, time: .shortened)
+        (moment(minutes, on: Date()) ?? Date()).formatted(date: .omitted, time: .shortened)
     }
 }
 

@@ -109,4 +109,17 @@ final class CalendarDaysOffTests: XCTestCase {
         XCTAssertEqual(result.map(\.id), ["2026-03-09"])
         XCTAssertEqual(result.first?.isOutOfOffice, true)
     }
+
+    func testAllDayEventCoversAnOvernightShiftThatStartsThatDay() {
+        let nights = WorkSchedule(isEnabled: true, activeDays: [2, 3, 4, 5, 6], startTimeMinutes: 1320, endTimeMinutes: 360)
+        // Calendar ends an all-day event one second before midnight
+        let allDay = block("Holiday", date(2026, 3, 9, 0, 0), date(2026, 3, 10, 0, 0).addingTimeInterval(-1), allDay: true, .busy)
+        XCTAssertEqual(CalendarDaysOff.suggestions(from: [allDay], schedule: nights, from: now).map(\.id), ["2026-03-09"])
+
+        // A timed event has to cover the shift to its end the next morning
+        let evening = block("Out", date(2026, 3, 9, 21, 0), date(2026, 3, 10, 0, 0), .outOfOffice)
+        XCTAssertEqual(CalendarDaysOff.suggestions(from: [evening], schedule: nights, from: now), [])
+        let night = block("Out", date(2026, 3, 9, 21, 0), date(2026, 3, 10, 7, 0), .outOfOffice)
+        XCTAssertEqual(CalendarDaysOff.suggestions(from: [night], schedule: nights, from: now).map(\.id), ["2026-03-09"])
+    }
 }

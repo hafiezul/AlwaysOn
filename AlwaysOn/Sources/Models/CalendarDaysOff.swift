@@ -37,11 +37,14 @@ enum CalendarDaysOff {
         let firstDay = calendar.startOfDay(for: now)
         for offset in 0..<days {
             guard let day = calendar.date(byAdding: .day, value: offset, to: firstDay) else { continue }
-            let windows = schedule.windows(on: day, calendar: calendar)
-            guard let first = windows.first, let last = windows.last,
-                  let workStart = calendar.date(bySettingHour: first.startMinutes / 60, minute: first.startMinutes % 60, second: 0, of: day),
-                  let workEnd = calendar.date(bySettingHour: last.endMinutes / 60, minute: last.endMinutes % 60, second: 0, of: day) else { continue }
-            let covering = candidates.filter { $0.start <= workStart && $0.end >= workEnd }
+            let periods = schedule.workPeriods(startingOn: day, calendar: calendar)
+            guard let workStart = periods.first?.start, let workEnd = periods.last?.end,
+                  let lastMinute = MinuteRange.moment(MinuteRange.day - 1, on: day, calendar: calendar) else { continue }
+            // An all-day event ends at midnight, so for an overnight shift it
+            // only has to cover the day the shift starts on
+            let covering = candidates.filter {
+                $0.start <= workStart && $0.end >= ($0.isAllDay ? min(workEnd, lastMinute) : workEnd)
+            }
             guard let pick = covering.first(where: { $0.availability == .outOfOffice }) ?? covering.first else { continue }
             let title = pick.title.trimmingCharacters(in: .whitespacesAndNewlines)
             result.append(DayOffSuggestion(id: WorkSchedule.dayKey(for: day, calendar: calendar), date: day,
