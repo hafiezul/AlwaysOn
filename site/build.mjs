@@ -27,11 +27,12 @@ cpSync(join(icons, "icon_32x32@2x.png"), join(dist, "images/icon-64.png"));
 cpSync(join(icons, "icon_128x128@2x.png"), join(dist, "images/icon-256.png"));
 cpSync(join(icons, "icon_512x512.png"), join(dist, "images/icon-512.png"));
 
-const bundle = (entry, outfile) =>
+const bundle = (entry) =>
   context({
     entryPoints: [join(here, entry)],
-    outfile: join(dist, outfile),
+    outdir: dist,
     bundle: true,
+    splitting: true,
     format: "esm",
     minify: !watching,
     sourcemap: watching ? "inline" : false,
@@ -40,8 +41,9 @@ const bundle = (entry, outfile) =>
     logLevel: watching ? "info" : "warning",
   });
 
-// The page's script, with GSAP, Lenis, and the parts of three.js the avatar uses
-const bundles = [await bundle("client/main.js", "main.js")];
+// The page's script, with GSAP and Lenis. The avatar and the parts of three.js
+// it uses go into a separate file that main.js imports once it's running.
+const bundles = [await bundle("client/main.js")];
 
 if (!watching) {
   await Promise.all(bundles.map((ctx) => ctx.rebuild()));
