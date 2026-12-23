@@ -133,7 +133,7 @@ public struct SessionStatus: Codable, Equatable {
     public var version: Int
     public var pid: Int32
     public var state: State
-    /// manual, schedule, timer, until, command, or focus; nil when off
+    /// manual, schedule, timer, until, command, focus, or app; nil when off
     public var source: String?
     public var endsAt: Date?
     /// When a timed pause resumes on its own

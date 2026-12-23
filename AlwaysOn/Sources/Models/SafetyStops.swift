@@ -109,12 +109,14 @@ struct AutoStopEvent: Equatable {
         case workHoursEnded
         case permissionRevoked
         case focusEnded
+        /// The apps that started the session quit; named when only one is chosen
+        case appsQuit(onlyApp: String?)
 
         /// Safety stops also send a notification; the others already have their own
         var isSafetyStop: Bool {
             switch self {
             case .awayLimit, .lowBattery: return true
-            case .timerEnded, .workHoursEnded, .permissionRevoked, .focusEnded: return false
+            case .timerEnded, .workHoursEnded, .permissionRevoked, .focusEnded, .appsQuit: return false
             }
         }
     }
@@ -130,6 +132,7 @@ struct AutoStopEvent: Equatable {
         case .workHoursEnded: return "Work Hours Ended"
         case .permissionRevoked: return "AlwaysOn Lost Accessibility Permission"
         case .focusEnded: return "Focus Ended"
+        case .appsQuit: return "AlwaysOn Session Ended"
         }
     }
 
@@ -147,6 +150,8 @@ struct AutoStopEvent: Equatable {
             return "Accessibility permission was turned off, so the session stopped."
         case .focusEnded:
             return "The Focus that started the session turned off."
+        case .appsQuit(let onlyApp):
+            return onlyApp.map { "\($0) quit, so the session ended." } ?? "Your selected apps have quit, so the session ended."
         }
     }
 
@@ -160,6 +165,7 @@ struct AutoStopEvent: Equatable {
         case .workHoursEnded: return "Work hours ended at \(time)"
         case .permissionRevoked: return "Stopped at \(time): permission turned off"
         case .focusEnded: return "Focus ended at \(time)"
+        case .appsQuit(let onlyApp): return "\(onlyApp ?? "Your apps") quit at \(time)"
         }
     }
 
@@ -171,6 +177,7 @@ struct AutoStopEvent: Equatable {
         case .workHoursEnded: return "calendar.badge.clock"
         case .permissionRevoked: return "lock.slash"
         case .focusEnded: return "moon.circle"
+        case .appsQuit: return "app.dashed"
         }
     }
 }

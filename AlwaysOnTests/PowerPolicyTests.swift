@@ -192,4 +192,26 @@ final class RunningAppMonitorTests: XCTestCase {
         post(NSWorkspace.didTerminateApplicationNotification, "com.example.slack")
         XCTAssertFalse(monitor.isAnyRunning(["com.example.slack"]))
     }
+
+    func testRunningReturnsOnlyTheAskedApps() {
+        running = ["com.example.slack", "com.example.mail"]
+        let monitor = makeMonitor()
+        XCTAssertEqual(monitor.running(of: ["com.example.slack", "com.example.zoom"]), ["com.example.slack"])
+        monitor.setEnabled(true)
+        post(NSWorkspace.didLaunchApplicationNotification, "com.example.zoom")
+        XCTAssertEqual(monitor.running(of: ["com.example.slack", "com.example.zoom"]), ["com.example.slack", "com.example.zoom"])
+    }
+}
+
+final class AppTriggerTrackerTests: XCTestCase {
+    func testStartsOnOpeningAndEndsOnlyWhenTheLastAppQuits() {
+        var tracker = AppTriggerTracker()
+        XCTAssertNil(tracker.update(running: []))
+        XCTAssertEqual(tracker.update(running: ["zoom"]), .opened(bundleID: "zoom"))
+        XCTAssertNil(tracker.update(running: ["zoom"]), "still open isn't opening again")
+        XCTAssertEqual(tracker.update(running: ["zoom", "teams"]), .opened(bundleID: "teams"))
+        XCTAssertNil(tracker.update(running: ["teams"]), "one of two quit")
+        XCTAssertEqual(tracker.update(running: []), .allQuit)
+        XCTAssertNil(tracker.update(running: []))
+    }
 }

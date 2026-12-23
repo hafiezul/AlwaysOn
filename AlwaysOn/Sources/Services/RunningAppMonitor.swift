@@ -64,6 +64,12 @@ final class RunningAppMonitor {
         return bundleIDs.contains { counts[$0, default: 0] > 0 }
     }
 
+    /// Which of the given bundle IDs are running
+    func running(of bundleIDs: Set<String>) -> Set<String> {
+        guard isEnabled else { return bundleIDs.intersection(runningBundleIDs()) }
+        return bundleIDs.filter { counts[$0, default: 0] > 0 }
+    }
+
     private func adjust(_ note: Notification, by delta: Int) {
         guard let bundleID = bundleIDOf(note) else { return }
         let previous = counts[bundleID, default: 0]
@@ -71,5 +77,25 @@ final class RunningAppMonitor {
         counts[bundleID] = next > 0 ? next : nil
         // Only the first launch or last quit changes whether the app runs
         if (previous > 0) != (next > 0) { onChange?() }
+    }
+}
+
+/// Turns the set of chosen apps that are running into the moments that start
+/// and end a session. Value type so the rule is testable without apps.
+struct AppTriggerTracker {
+    enum Event: Equatable {
+        /// An app opened that wasn't running before
+        case opened(bundleID: String)
+        /// The last running one quit
+        case allQuit
+    }
+
+    private var running: Set<String> = []
+
+    mutating func update(running now: Set<String>) -> Event? {
+        let previous = running
+        running = now
+        if let opened = now.subtracting(previous).sorted().first { return .opened(bundleID: opened) }
+        return now.isEmpty && !previous.isEmpty ? .allQuit : nil
     }
 }

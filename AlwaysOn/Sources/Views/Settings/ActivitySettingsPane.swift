@@ -133,6 +133,7 @@ extension SessionKind {
         case .manual: return .purple
         case .command: return .teal
         case .focus: return .indigo
+        case .app: return .pink
         }
     }
 }

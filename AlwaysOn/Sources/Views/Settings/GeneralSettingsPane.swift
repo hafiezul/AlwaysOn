@@ -12,7 +12,6 @@ struct GeneralSettingsPane: View {
     @State private var cliVersion: String?
     @State private var cliCanUninstall = false
     @State private var cliError: String?
-    @State private var targetAppError: String?
 
     // Activity interval options in seconds
     private let intervalOptions: [(label: String, value: TimeInterval)] = [
@@ -265,37 +264,8 @@ struct GeneralSettingsPane: View {
                 Toggle("Only while a target app is running", isOn: $appState.requireTargetApp)
 
                 if appState.requireTargetApp {
-                    ForEach(TargetApp.catalog + appState.customTargetApps) { app in
-                        HStack {
-                            Toggle(isOn: targetAppBinding(app)) {
-                                HStack {
-                                    Text(app.name)
-                                    if !TargetApp.isInstalled(app) {
-                                        Text("(not installed)")
-                                            .font(.caption)
-                                            .foregroundColor(.secondary)
-                                    }
-                                }
-                            }
-                            if appState.customTargetApps.contains(app) {
-                                Button {
-                                    appState.removeCustomTargetApp(app)
-                                } label: {
-                                    Image(systemName: "minus.circle")
-                                }
-                                .buttonStyle(.borderless)
-                                .help("Remove \(app.name) from the list")
-                                .accessibilityLabel("Remove \(app.name)")
-                            }
-                        }
-                    }
-
-                    Button("Add App…") { chooseTargetApp() }
-
-                    if let targetAppError {
-                        Text(targetAppError)
-                            .font(.caption)
-                            .foregroundColor(.orange)
+                    AppChecklist(apps: TargetApp.catalog + appState.customTargetApps, selection: $appState.targetApps) { url in
+                        appState.addTargetApp(at: url) ? nil : "AlwaysOn couldn't use that app. Choose another."
                     }
                 }
 
@@ -304,6 +274,22 @@ struct GeneralSettingsPane: View {
                     .foregroundColor(.secondary)
             } header: {
                 Text("Target Apps")
+            }
+
+            // App trigger section
+            Section {
+                Toggle("Start when an app opens", isOn: $appState.startsWithApps)
+
+                if appState.startsWithApps {
+                    AppChecklist(apps: TargetApp.catalog + appState.customTargetApps.filter(TargetApp.reportsLaunch),
+                                 selection: $appState.triggerApps) { appState.addTriggerApp(at: $0) }
+                }
+
+                Text("Starts a session when a selected app opens and ends it when the last of them quits. Closing an app's window doesn't quit it. A session you started another way is left alone.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            } header: {
+                Text("Start with Apps")
             }
             
             // Menu bar section
@@ -341,7 +327,7 @@ struct GeneralSettingsPane: View {
                     }
                 }
 
-                Text("Tells you when work hours start or end a session, when a timer ends during work hours, and when a safety stop ends a session.")
+                Text("Warns you 5 minutes before a session reaches its end time, with a button to add 30 minutes. Also tells you when work hours or an app start or end a session, when a timer ends during work hours, and when a safety stop ends a session.")
                     .font(.caption)
                     .foregroundColor(.secondary)
             } header: {
@@ -467,9 +453,70 @@ struct GeneralSettingsPane: View {
         }
         refreshCLIInstallation()
     }
+}
 
-    /// Lets the user pick any app on the Mac as a target app
-    private func chooseTargetApp() {
+// MARK: - App Checklist
+
+/// The known apps with a checkbox each, and a button to add another. Target
+/// Apps and Start with Apps share the list but keep their own selection.
+private struct AppChecklist: View {
+    @EnvironmentObject var appState: AppState
+    let apps: [TargetApp]
+    @Binding var selection: Set<String>
+    /// Adds and selects the app at a URL, or says why it can't
+    let add: (URL) -> String?
+    @State private var addError: String?
+
+    var body: some View {
+        ForEach(apps) { app in
+            HStack {
+                Toggle(isOn: isSelected(app)) {
+                    HStack {
+                        Text(app.name)
+                        if !TargetApp.isInstalled(app) {
+                            Text("(not installed)")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                    }
+                }
+                if appState.customTargetApps.contains(app) {
+                    Button {
+                        appState.removeCustomTargetApp(app)
+                    } label: {
+                        Image(systemName: "minus.circle")
+                    }
+                    .buttonStyle(.borderless)
+                    .help("Remove \(app.name) from Target Apps and Start with Apps")
+                    .accessibilityLabel("Remove \(app.name)")
+                }
+            }
+        }
+
+        Button("Add App…") { chooseApp() }
+
+        if let addError {
+            Text(addError)
+                .font(.caption)
+                .foregroundColor(.orange)
+        }
+    }
+
+    private func isSelected(_ app: TargetApp) -> Binding<Bool> {
+        Binding(
+            get: { selection.contains(app.bundleID) },
+            set: { selected in
+                if selected {
+                    selection.insert(app.bundleID)
+                } else {
+                    selection.remove(app.bundleID)
+                }
+            }
+        )
+    }
+
+    /// Lets the user pick any app on the Mac
+    private func chooseApp() {
         let panel = NSOpenPanel()
         panel.title = "Choose an App"
         panel.prompt = "Add"
@@ -478,20 +525,7 @@ struct GeneralSettingsPane: View {
         panel.canChooseDirectories = false
         panel.directoryURL = URL(fileURLWithPath: "/Applications")
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        targetAppError = appState.addTargetApp(at: url) ? nil : "AlwaysOn couldn't use that app. Choose another."
-    }
-
-    private func targetAppBinding(_ app: TargetApp) -> Binding<Bool> {
-        Binding(
-            get: { appState.targetApps.contains(app.bundleID) },
-            set: { selected in
-                if selected {
-                    appState.targetApps.insert(app.bundleID)
-                } else {
-                    appState.targetApps.remove(app.bundleID)
-                }
-            }
-        )
+        addError = add(url)
     }
 }
 

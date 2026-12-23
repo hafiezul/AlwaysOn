@@ -35,7 +35,7 @@ final class TelemetryTests: XCTestCase {
         XCTAssertEqual(TelemetryCounters.stopKey(.lowBattery(percent: 9)), "low_battery")
         XCTAssertEqual(TelemetryCounters.stopKey(.awayLimit(.twoHours)), "away")
         let reasons: [AutoStopEvent.Reason] = [.timerEnded, .workHoursEnded, .awayLimit(.oneHour),
-                                               .lowBattery(percent: 10), .permissionRevoked, .focusEnded]
+                                               .lowBattery(percent: 10), .permissionRevoked, .focusEnded, .appsQuit(onlyApp: "Zoom")]
         XCTAssertEqual(Set(reasons.map(TelemetryCounters.stopKey)), Set(TelemetryCounters.stopKeys))
     }
 

@@ -9,6 +9,8 @@ enum SessionSource: Codable, Equatable {
     case command(token: UUID, deadline: Date)
     /// Started by a Focus filter; ends when the Focus turns off
     case focus
+    /// Started when an app opened; ends when the chosen apps have all quit
+    case app(name: String)
 
     static func validatedUntil(date: Date, label: String? = nil, now: Date, hasPermission: Bool) -> SessionSource? {
         guard hasPermission, date.timeIntervalSinceReferenceDate.isFinite, date > now else { return nil }
@@ -23,7 +25,7 @@ enum SessionSource: Codable, Equatable {
         switch self {
         case .until(let date, _): return .deadline(date)
         case .command(let token, let deadline): return .command(token: token, deadline: deadline)
-        case .manual, .quickTimer, .workSchedule, .focus:
+        case .manual, .quickTimer, .workSchedule, .focus, .app:
             return quickTimerDeadline.map { .deadline($0) } ?? .unlimited
         }
     }
@@ -32,6 +34,8 @@ enum SessionSource: Codable, Equatable {
         if case .command = self { return false }
         // The Focus may have ended while AlwaysOn wasn't running to hear it
         if case .focus = self { return false }
+        // The app may have quit; AlwaysOn starts again at launch if it is open
+        if case .app = self { return false }
         guard isActive || chosenEndDate != nil else { return false }
         // A missing timer deadline is legitimate for a no-limit quick timer.
         return !endCondition(quickTimerDeadline: quickTimerDeadline).hasExpired(at: now)
@@ -41,7 +45,7 @@ enum SessionSource: Codable, Equatable {
     var chosenEndDate: Date? {
         switch self {
         case .until(let date, _), .command(_, let date): return date
-        case .manual, .quickTimer, .workSchedule, .focus: return nil
+        case .manual, .quickTimer, .workSchedule, .focus, .app: return nil
         }
     }
 
@@ -62,7 +66,7 @@ enum SessionSource: Codable, Equatable {
         switch self {
         case .until(_, let label): return (.until(date: deadline, label: label), deadline)
         case .command: return (.until(date: deadline, label: nil), deadline)
-        case .manual, .quickTimer, .workSchedule, .focus: return (self, deadline)
+        case .manual, .quickTimer, .workSchedule, .focus, .app: return (self, deadline)
         }
     }
 
@@ -92,5 +96,33 @@ enum SessionEndCondition: Equatable {
     func matchesFinish(token: UUID) -> Bool {
         guard case .command(let owner, _) = self else { return false }
         return owner == token
+    }
+}
+
+/// The warning shortly before a session reaches its end time
+enum EndingSoon {
+    /// How long before the end the warning comes
+    static let lead: TimeInterval = 5 * 60
+    /// What the warning's button adds
+    static let addedMinutes = 30
+
+    /// The end time worth a warning: only a running session's. A command's end
+    /// is a safety limit, not a time anyone chose.
+    static func deadline(source: SessionSource?, quickTimerDeadline: Date?, isActive: Bool) -> Date? {
+        guard isActive else { return nil }
+        if case .command? = source { return nil }
+        return (source ?? .manual).endCondition(quickTimerDeadline: quickTimerDeadline).deadline
+    }
+
+    /// When to warn about `deadline`; nil when it is already closer than the
+    /// lead, because whoever just chose that end knows about it
+    static func warningDate(for deadline: Date, now: Date) -> Date? {
+        let date = deadline.addingTimeInterval(-lead)
+        return date > now ? date : nil
+    }
+
+    static func message(deadline: Date, now: Date) -> String {
+        let minutes = max(1, Int((deadline.timeIntervalSince(now) / 60).rounded()))
+        return "It ends in \(minutes) \(minutes == 1 ? "minute" : "minutes"), at \(deadline.formatted(date: .omitted, time: .shortened))."
     }
 }

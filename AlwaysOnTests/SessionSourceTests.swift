@@ -137,4 +137,55 @@ final class SessionSourceTests: XCTestCase {
         let decoded = try JSONDecoder().decode(SessionSource.self, from: JSONEncoder().encode(SessionSource.focus))
         XCTAssertEqual(decoded, .focus)
     }
+
+    // MARK: - App sessions
+
+    func testAppSessionRunsWithoutAnEndAndIsNotRestored() throws {
+        let source = SessionSource.app(name: "Zoom")
+        XCTAssertEqual(try JSONDecoder().decode(SessionSource.self, from: JSONEncoder().encode(source)), source)
+        XCTAssertEqual(source.endCondition(quickTimerDeadline: nil), .unlimited)
+        XCTAssertFalse(source.canRestore(quickTimerDeadline: nil, now: now))
+        // Adding time sets an end but leaves the app in charge
+        let change = source.addingTime(600, quickTimerDeadline: nil, now: now)
+        XCTAssertEqual(change.source, source)
+        XCTAssertEqual(change.deadline, now.addingTimeInterval(600))
+    }
+
+    func testQuitNoticeNamesTheAppWhenOnlyOneIsChosen() {
+        let time = now.formatted(date: .omitted, time: .shortened)
+        let one = AutoStopEvent(reason: .appsQuit(onlyApp: "Zoom"), date: now)
+        XCTAssertEqual(one.shortSummary, "Zoom quit at \(time)")
+        XCTAssertEqual(one.message, "Zoom quit, so the session ended.")
+        let several = AutoStopEvent(reason: .appsQuit(onlyApp: nil), date: now)
+        XCTAssertEqual(several.shortSummary, "Your apps quit at \(time)")
+    }
+
+    // MARK: - Ending soon
+
+    func testOnlyRunningSessionsWithAChosenEndGetAWarning() {
+        let end = now.addingTimeInterval(3600)
+        XCTAssertEqual(EndingSoon.deadline(source: .quickTimer, quickTimerDeadline: end, isActive: true), end)
+        XCTAssertEqual(EndingSoon.deadline(source: .until(date: end, label: nil), quickTimerDeadline: nil, isActive: true), end)
+        XCTAssertEqual(EndingSoon.deadline(source: nil, quickTimerDeadline: end, isActive: true), end)
+        XCTAssertNil(EndingSoon.deadline(source: .quickTimer, quickTimerDeadline: end, isActive: false), "paused")
+        XCTAssertNil(EndingSoon.deadline(source: .manual, quickTimerDeadline: nil, isActive: true), "no end")
+        XCTAssertNil(EndingSoon.deadline(source: .runningCommand(token: token, now: now), quickTimerDeadline: nil, isActive: true),
+                     "a command's end is only a safety limit")
+    }
+
+    func testWarningComesFiveMinutesBeforeTheEndUnlessThatHasPassed() {
+        let end = now.addingTimeInterval(3600)
+        XCTAssertEqual(EndingSoon.warningDate(for: end, now: now), end.addingTimeInterval(-300))
+        XCTAssertNil(EndingSoon.warningDate(for: now.addingTimeInterval(300), now: now))
+        XCTAssertNil(EndingSoon.warningDate(for: now.addingTimeInterval(60), now: now))
+    }
+
+    func testWarningMessageCountsTheMinutesActuallyLeft() {
+        let end = now.addingTimeInterval(300)
+        let time = end.formatted(date: .omitted, time: .shortened)
+        XCTAssertEqual(EndingSoon.message(deadline: end, now: now.addingTimeInterval(1)), "It ends in 5 minutes, at \(time).")
+        // Late, after the Mac woke up
+        XCTAssertEqual(EndingSoon.message(deadline: end, now: now.addingTimeInterval(230)), "It ends in 1 minute, at \(time).")
+        XCTAssertEqual(EndingSoon.message(deadline: end, now: now.addingTimeInterval(290)), "It ends in 1 minute, at \(time).")
+    }
 }
