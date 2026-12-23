@@ -373,6 +373,23 @@ final class ProfileManagerTests: XCTestCase {
         XCTAssertEqual(ProfileManager.loadProfiles(from: defaults)?.count, 4)
         XCTAssertEqual(manager.profiles.first { $0.id == office.id }?.wifiNetworks, ["Office Wi-Fi"])
     }
+
+    func testBehaviorSavedBeforeAppTriggersKeepsItsSettings() throws {
+        // A profile that fails to decode would take every other profile with it
+        let old = """
+        {"pulsePacingId":"adaptive","adaptivePostAfterSeconds":240,"simulateOnlyWhenIdle":true,"requireTargetApp":true,
+         "targetApps":["us.zoom.xos"],"sleepPreventionId":"system","awayLimitHours":4,"batteryStopPercent":20}
+        """
+        let behavior = try JSONDecoder().decode(ProfileBehavior.self, from: Data(old.utf8))
+        XCTAssertEqual(behavior, makeBehavior(targets: ["us.zoom.xos"]))
+        XCTAssertFalse(behavior.startsWithApps)
+        XCTAssertEqual(behavior.triggerApps, [])
+
+        var changed = behavior
+        changed.startsWithApps = true
+        changed.triggerApps = ["us.zoom.xos"]
+        XCTAssertEqual(try JSONDecoder().decode(ProfileBehavior.self, from: JSONEncoder().encode(changed)), changed)
+    }
 }
 
 private final class RecordingDefaults: UserDefaults {

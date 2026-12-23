@@ -50,20 +50,28 @@ final class NotificationManager: NSObject, ObservableObject {
         case profileSwitched = "com.alwayson.profile.switched"
         case safetyStop = "com.alwayson.session.safetystop"
         case networkProfile = "com.alwayson.profile.network"
+        case endingSoon = "com.alwayson.session.endingsoon"
+        case appSession = "com.alwayson.session.app"
     }
     
     private enum NotificationAction: String {
         case resume = "com.alwayson.action.resume"
+        case addTime = "com.alwayson.action.addtime"
+        case letItEnd = "com.alwayson.action.letitend"
     }
     
     private enum NotificationCategory: String {
         case quickTimerExpired = "com.alwayson.category.quicktimer"
+        case endingSoon = "com.alwayson.category.endingsoon"
     }
     
     // MARK: - Callbacks
     
     /// Called when user taps the resume action on quick timer expiration notification
     var onQuickTimerResumeTapped: (() -> Void)?
+
+    /// Called when the user adds time from the ending-soon warning
+    var onAddTimeTapped: (() -> Void)?
     
     // MARK: - Initialization
     
@@ -203,6 +211,34 @@ final class NotificationManager: NSObject, ObservableObject {
         sendNotification(identifier: .safetyStop, title: title, body: body)
     }
     
+    /// Warn that the session is about to reach its end time
+    func notifyEndingSoon(message: String) {
+        guard canSendNotifications else { return }
+
+        sendNotification(identifier: .endingSoon, title: "Session Ending Soon", body: message, category: .endingSoon)
+    }
+
+    /// Take back the ending-soon warning once its end time moved or passed
+    func withdrawEndingSoon() {
+        notificationCenter.removeDeliveredNotifications(withIdentifiers: [NotificationIdentifier.endingSoon.rawValue])
+    }
+
+    /// Send notification when opening an app started a session
+    func notifyAppSessionStarted(appName: String) {
+        guard canSendNotifications else { return }
+
+        sendNotification(identifier: .appSession,
+                         title: "Keeping You Online",
+                         body: "AlwaysOn started a session because \(appName) is open.")
+    }
+
+    /// Send notification when the apps that started a session have quit
+    func notifyAppSessionEnded(message: String) {
+        guard canSendNotifications else { return }
+
+        sendNotification(identifier: .appSession, title: "Session Ended", body: message)
+    }
+
     // MARK: - Private Methods
     
     private func registerNotificationCategories() {
@@ -221,15 +257,31 @@ final class NotificationManager: NSObject, ObservableObject {
             options: []
         )
         
-        // Register the category
-        notificationCenter.setNotificationCategories([quickTimerCategory])
+        // The ending-soon warning works from the notification; neither
+        // button needs to bring AlwaysOn to the front
+        let endingSoonCategory = UNNotificationCategory(
+            identifier: NotificationCategory.endingSoon.rawValue,
+            actions: [
+                UNNotificationAction(identifier: NotificationAction.addTime.rawValue,
+                                     title: "+\(EndingSoon.addedMinutes) Minutes", options: []),
+                UNNotificationAction(identifier: NotificationAction.letItEnd.rawValue,
+                                     title: "Let It End", options: [])
+            ],
+            intentIdentifiers: [],
+            options: []
+        )
+
+        // Register the categories
+        notificationCenter.setNotificationCategories([quickTimerCategory, endingSoonCategory])
     }
     
-    private func sendNotification(identifier: NotificationIdentifier, title: String, body: String) {
+    private func sendNotification(identifier: NotificationIdentifier, title: String, body: String,
+                                  category: NotificationCategory? = nil) {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
         content.sound = .default
+        if let category { content.categoryIdentifier = category.rawValue }
         
         let request = UNNotificationRequest(
             identifier: identifier.rawValue,
@@ -267,6 +319,12 @@ extension NotificationManager: UNUserNotificationCenterDelegate {
         let notificationIdentifier = response.notification.request.identifier
         
         Task { @MainActor in
+            // Let It End, or a click on the warning itself, changes nothing
+            if notificationIdentifier == NotificationIdentifier.endingSoon.rawValue &&
+               actionIdentifier == NotificationAction.addTime.rawValue {
+                self.onAddTimeTapped?()
+            }
+
             // Check if this is the quick timer expiration notification and resume action was tapped
             if notificationIdentifier == NotificationIdentifier.quickTimerExpired.rawValue &&
                actionIdentifier == NotificationAction.resume.rawValue {

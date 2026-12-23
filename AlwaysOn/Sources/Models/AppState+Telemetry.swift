@@ -54,6 +54,7 @@ extension AppState {
             "only_when_idle": .bool(simulateOnlyWhenIdle),
             "require_target_app": .bool(requireTargetApp),
             "target_app_count": .string(TelemetryBucket.count(requireTargetApp ? targetApps.count : 0)),
+            "start_with_apps": .bool(startsWithApps),
             "pause_while_locked": .bool(pauseWhileScreenLocked),
             "away_limit_hours": .int(awayLimit.rawValue),
             "battery_stop_percent": .int(batteryStopThreshold.rawValue),

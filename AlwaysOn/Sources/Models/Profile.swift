@@ -9,7 +9,7 @@ struct Profile: Codable, Identifiable, Equatable {
     var workSchedule: WorkSchedule
     /// Wi-Fi network names (SSIDs) that switch to this profile when joined
     var wifiNetworks: [String] = []
-    /// Pacing, target apps, sleep prevention, and safety stops. Nil only for
+    /// Pacing, target and trigger apps, sleep prevention, and safety stops. Nil only for
     /// a profile saved before these were per-profile, until migration fills it.
     var behavior: ProfileBehavior? = nil
 
@@ -80,6 +80,10 @@ struct ProfileBehavior: Codable, Equatable {
     var sleepPreventionId: String
     var awayLimitHours: Int
     var batteryStopPercent: Int
+    /// Whether opening one of triggerApps starts a session
+    var startsWithApps = false
+    /// Bundle IDs of the apps that start a session, sorted like targetApps
+    var triggerApps: [String] = []
 
     var pulsePacing: PulsePacing { PulsePacing(rawValue: pulsePacingId) ?? .fixed }
     var adaptivePostAfter: AdaptivePostAfter { AdaptivePostAfter(rawValue: adaptivePostAfterSeconds) ?? .twoMinutes }
@@ -89,6 +93,21 @@ struct ProfileBehavior: Codable, Equatable {
 }
 
 extension ProfileBehavior {
+    /// Profiles saved before app-triggered sessions have no trigger settings
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        pulsePacingId = try container.decode(String.self, forKey: .pulsePacingId)
+        adaptivePostAfterSeconds = try container.decode(Int.self, forKey: .adaptivePostAfterSeconds)
+        simulateOnlyWhenIdle = try container.decode(Bool.self, forKey: .simulateOnlyWhenIdle)
+        requireTargetApp = try container.decode(Bool.self, forKey: .requireTargetApp)
+        targetApps = try container.decode([String].self, forKey: .targetApps)
+        sleepPreventionId = try container.decode(String.self, forKey: .sleepPreventionId)
+        awayLimitHours = try container.decode(Int.self, forKey: .awayLimitHours)
+        batteryStopPercent = try container.decode(Int.self, forKey: .batteryStopPercent)
+        startsWithApps = try container.decodeIfPresent(Bool.self, forKey: .startsWithApps) ?? false
+        triggerApps = try container.decodeIfPresent([String].self, forKey: .triggerApps) ?? []
+    }
+
     /// The values in use before these settings were per-profile, read from
     /// the keys AppState has always saved them under
     init(legacyDefaults defaults: UserDefaults) {

@@ -2,7 +2,7 @@ import Foundation
 
 /// How a session was started, as recorded in activity history
 enum SessionKind: String, Codable, CaseIterable, Identifiable {
-    case manual, schedule, timer, until, command, focus
+    case manual, schedule, timer, until, command, focus, app
 
     var id: String { rawValue }
 
@@ -14,6 +14,7 @@ enum SessionKind: String, Codable, CaseIterable, Identifiable {
         case .until: self = .until
         case .command: self = .command
         case .focus: self = .focus
+        case .app: self = .app
         }
     }
 
@@ -25,6 +26,7 @@ enum SessionKind: String, Codable, CaseIterable, Identifiable {
         case .until: return "Until"
         case .command: return "Command"
         case .focus: return "Focus"
+        case .app: return "App"
         }
     }
 }

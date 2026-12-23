@@ -15,7 +15,10 @@ extension AppState {
 
         // The target-app rule decides whether adaptive pacing holds the display
         runningAppMonitor.onChange = { [weak self] in
-            MainActor.assumeIsolated { self?.refreshPowerAssertion() }
+            MainActor.assumeIsolated {
+                self?.refreshPowerAssertion()
+                self?.handleRunningAppsChange()
+            }
         }
 
         // Coalesce the several changes one action makes into one update.

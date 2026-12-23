@@ -72,14 +72,32 @@ struct TargetApp: Identifiable, Equatable, Codable {
     /// The bundle ID and name of the app at `url`, read from its Info.plist;
     /// nil when `url` isn't an app bundle with a bundle ID
     static func custom(fromAppAt url: URL) -> TargetApp? {
-        guard url.pathExtension == "app",
-              let data = try? Data(contentsOf: url.appendingPathComponent("Contents/Info.plist")),
-              let info = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+        guard url.pathExtension == "app", let info = infoPlist(ofAppAt: url),
               let bundleID = info["CFBundleIdentifier"] as? String, !bundleID.isEmpty else { return nil }
         let names = [info["CFBundleDisplayName"] as? String, info["CFBundleName"] as? String]
             .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
         return TargetApp(bundleID: bundleID, name: names.first ?? url.deletingPathExtension().lastPathComponent)
+    }
+
+    /// Whether the app at `url` runs without a Dock icon. macOS posts no
+    /// launch notification for those, so opening one can't start a session.
+    static func isMenuBarOnly(appAt url: URL) -> Bool {
+        guard let info = infoPlist(ofAppAt: url) else { return false }
+        return ["LSUIElement", "LSBackgroundOnly"].contains { key in
+            (info[key] as? NSNumber)?.boolValue ?? (info[key] as? NSString)?.boolValue ?? false
+        }
+    }
+
+    /// Whether macOS will report this app opening, as far as can be told
+    static func reportsLaunch(_ app: TargetApp) -> Bool {
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: app.bundleID) else { return true }
+        return !isMenuBarOnly(appAt: url)
+    }
+
+    private static func infoPlist(ofAppAt url: URL) -> [String: Any]? {
+        guard let data = try? Data(contentsOf: url.appendingPathComponent("Contents/Info.plist")) else { return nil }
+        return try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
     }
 
     /// `custom` with `app` added, unless it is AlwaysOn, in the catalog, or already there

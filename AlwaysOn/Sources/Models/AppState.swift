@@ -78,9 +78,31 @@ final class AppState: NSObject, ObservableObject {
             UserDefaults.standard.set(requireTargetApp, forKey: Keys.requireTargetApp)
             syncActiveProfileSettings()
             activitySimulator.gate.requireTargetApp = requireTargetApp
-            runningAppMonitor.setEnabled(requireTargetApp)
+            updateRunningAppMonitoring()
         }
     }
+
+    /// Whether opening one of triggerApps starts a session. Saved only with
+    /// the profile, like triggerApps.
+    @Published var startsWithApps: Bool {
+        didSet {
+            guard startsWithApps != oldValue else { return }
+            syncActiveProfileSettings()
+            handleTriggerSettingsChange()
+        }
+    }
+
+    /// Bundle IDs of the apps that start a session when startsWithApps is on
+    @Published var triggerApps: Set<String> {
+        didSet {
+            guard triggerApps != oldValue else { return }
+            syncActiveProfileSettings()
+            handleTriggerSettingsChange()
+        }
+    }
+
+    /// Which trigger apps were running at the last check
+    var appTriggers = AppTriggerTracker()
 
     /// Whether simulation pauses while the screen is locked. Locking already
     /// shows most presence apps as Away, and input posted to the lock screen
@@ -373,6 +395,11 @@ final class AppState: NSObject, ObservableObject {
     private var sessionTimer: Timer?
     private var autoResumeTimer: Timer?
 
+    /// Fires when the ending-soon warning is due; nil once it was given
+    var endingSoonTimer: Timer?
+    /// The end time the warning was last planned for
+    var endingSoonDeadline: Date?
+
     /// Whether the menu is on screen. Only the open menu shows seconds, so the
     /// heartbeat runs every second only while this is true.
     var isMenuVisible = false {
@@ -461,6 +488,8 @@ final class AppState: NSObject, ObservableObject {
             return "via Command"
         case .focus:
             return "via Focus"
+        case .app(let name):
+            return "via \(name)"
         case .workSchedule(let name):
             return name.isEmpty ? "via Work Schedule" : "via Work Schedule · \(name)"
         }
@@ -506,6 +535,8 @@ final class AppState: NSObject, ObservableObject {
         self._simulateOnlyWhenIdle = Published(initialValue: initialBehavior.simulateOnlyWhenIdle)
         self._requireTargetApp = Published(initialValue: initialBehavior.requireTargetApp)
         self._targetApps = Published(initialValue: Set(initialBehavior.targetApps))
+        self._startsWithApps = Published(initialValue: initialBehavior.startsWithApps)
+        self._triggerApps = Published(initialValue: Set(initialBehavior.triggerApps))
         self._customTargetApps = Published(initialValue: defaults.data(forKey: Keys.customTargetApps)
             .flatMap { try? JSONDecoder().decode([TargetApp].self, from: $0) } ?? [])
         self._globalHotKeyEnabled = Published(initialValue: defaults.object(forKey: Keys.globalHotKeyEnabled) as? Bool ?? true)
@@ -529,7 +560,7 @@ final class AppState: NSObject, ObservableObject {
         activitySimulator.gate.idleOnlyEnabled = simulateOnlyWhenIdle
         activitySimulator.gate.requireTargetApp = requireTargetApp
         activitySimulator.gate.targetBundleIDs = targetApps
-        runningAppMonitor.setEnabled(requireTargetApp)
+        updateRunningAppMonitoring()
         activitySimulator.hasRunningTargetProvider = { [runningAppMonitor] bundleIDs in
             runningAppMonitor.isAnyRunning(bundleIDs)
         }
@@ -590,6 +621,7 @@ final class AppState: NSObject, ObservableObject {
         setupNetworkProfiles()
         setupPacingAndPower()
         setupFocusRestore()
+        setupEndingSoonWarning()
         setupTelemetry()
         setupSessionStatus()
         accessibilityPermission.refresh()
@@ -605,9 +637,26 @@ final class AppState: NSObject, ObservableObject {
         } else if sessionSource?.chosenEndDate != nil {
             rescheduleHeartbeat()
         }
+        // An app may already be open, for example when both start at login
+        DispatchQueue.main.async { [weak self] in self?.startForOpenTriggerApp() }
     }
     
     // MARK: - Target Apps
+
+    /// Adds the app at `url` to the list of apps that start a session and
+    /// selects it.
+    /// - Returns: why the app can't be used, nil when it was added
+    func addTriggerApp(at url: URL) -> String? {
+        guard let app = TargetApp.custom(fromAppAt: url), app.bundleID != TargetApp.ownBundleID else {
+            return "AlwaysOn couldn't use that app. Choose another."
+        }
+        guard !TargetApp.isMenuBarOnly(appAt: url) else {
+            return "\(app.name) has no Dock icon, and macOS doesn't report when such apps open. Choose another."
+        }
+        customTargetApps = TargetApp.adding(app, to: customTargetApps)
+        triggerApps.insert(app.bundleID)
+        return nil
+    }
 
     /// Adds the app at `url` to the target list and selects it.
     /// - Returns: false when `url` isn't a readable app, or is AlwaysOn itself
@@ -623,6 +672,7 @@ final class AppState: NSObject, ObservableObject {
     func removeCustomTargetApp(_ app: TargetApp) {
         customTargetApps.removeAll { $0.bundleID == app.bundleID }
         targetApps.remove(app.bundleID)
+        triggerApps.remove(app.bundleID)
     }
 
     // MARK: - Public Methods
@@ -698,7 +748,7 @@ final class AppState: NSObject, ObservableObject {
         // doesn't, so work hours or a Focus can still end it
         guard isActive else { return }
         switch owner {
-        case .workSchedule?, .focus?, .quickTimer?: sessionSource = owner
+        case .workSchedule?, .focus?, .quickTimer?, .app?: sessionSource = owner
         default: break
         }
     }

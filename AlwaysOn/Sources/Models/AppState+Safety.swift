@@ -35,7 +35,7 @@ extension AppState {
             switch reason {
             case .awayLimit: self.pulseLog.record(.stoppedAway)
             case .lowBattery: self.pulseLog.record(.stoppedLowBattery)
-            case .timerEnded, .workHoursEnded, .permissionRevoked, .focusEnded: break
+            case .timerEnded, .workHoursEnded, .permissionRevoked, .focusEnded, .appsQuit: break
             }
             self.notificationManager.notifySafetyStop(title: event.title, body: event.message)
         }
@@ -75,6 +75,7 @@ extension AppState {
     func handleClockMayHaveJumped() {
         accessibilityPermission.refresh()
         expireSessionIfNeeded()
+        recheckEndingSoonWarning()
         resumeIfDue()
         refreshFocusFilter()
         workScheduleManager.checkNow()

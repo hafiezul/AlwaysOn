@@ -83,7 +83,7 @@ struct TelemetryCounters: Codable, Equatable {
         return result
     }
 
-    static let stopKeys = ["timer", "work_hours", "away", "low_battery", "permission_revoked", "focus"]
+    static let stopKeys = ["timer", "work_hours", "away", "low_battery", "permission_revoked", "focus", "apps_quit"]
 
     /// The counter key for an auto-stop reason, without its details (the
     /// battery percent or the away limit stay on the Mac)
@@ -95,6 +95,7 @@ struct TelemetryCounters: Codable, Equatable {
         case .lowBattery: return "low_battery"
         case .permissionRevoked: return "permission_revoked"
         case .focusEnded: return "focus"
+        case .appsQuit: return "apps_quit"
         }
     }
 }

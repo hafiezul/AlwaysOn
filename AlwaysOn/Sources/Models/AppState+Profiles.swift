@@ -27,6 +27,8 @@ extension AppState {
             sleepPrevention = behavior.sleepPrevention
             awayLimit = behavior.awayLimit
             batteryStopThreshold = behavior.batteryStopThreshold
+            startsWithApps = behavior.startsWithApps
+            triggerApps = Set(behavior.triggerApps)
         }
         quickTimerEndTime = nil
         quickTimerRemaining = 0
@@ -62,7 +64,7 @@ extension AppState {
             .store(in: &cancellables)
     }
 
-    /// The eight per-profile behavior settings as they are right now
+    /// The per-profile behavior settings as they are right now
     var currentProfileBehavior: ProfileBehavior {
         ProfileBehavior(pulsePacingId: pulsePacing.rawValue,
                         adaptivePostAfterSeconds: adaptivePostAfter.rawValue,
@@ -71,7 +73,9 @@ extension AppState {
                         targetApps: targetApps.sorted(),
                         sleepPreventionId: sleepPrevention.rawValue,
                         awayLimitHours: awayLimit.rawValue,
-                        batteryStopPercent: batteryStopThreshold.rawValue)
+                        batteryStopPercent: batteryStopThreshold.rawValue,
+                        startsWithApps: startsWithApps,
+                        triggerApps: triggerApps.sorted())
     }
 
     func syncActiveProfileSettings() {
@@ -192,10 +196,12 @@ extension AppState {
         let name = profileManager.activeProfile?.name ?? ""
         lastNetworkSwitch = NetworkSwitchEvent(profileName: name, network: network, date: Date())
         notificationManager.notifyProfileSwitchedByNetwork(profileName: name, network: network)
-        // Let the new profile's work hours start now if they are under way
+        // Let the new profile's work hours start now if they are under way, or
+        // a session for one of its apps that is already open
         DispatchQueue.main.async { [weak self] in
-            guard let self, self.workScheduleManager.isWithinSchedule else { return }
-            self.handleWorkScheduleChange(isWithinSchedule: true)
+            guard let self else { return }
+            if self.workScheduleManager.isWithinSchedule { self.handleWorkScheduleChange(isWithinSchedule: true) }
+            self.startForOpenTriggerApp()
         }
     }
 }
