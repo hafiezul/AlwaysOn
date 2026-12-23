@@ -3,7 +3,7 @@ import AppKit
 
 /// Window controller for the Settings window
 /// Uses NSWindow directly for more control over window behavior
-final class SettingsWindowController {
+final class SettingsWindowController: NSObject, NSWindowDelegate {
     
     // MARK: - Singleton
     
@@ -51,6 +51,7 @@ final class SettingsWindowController {
         window.title = "Settings"
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
         window.isReleasedWhenClosed = false
+        window.delegate = self
         window.setContentSize(NSSize(width: 780, height: 640))
         window.minSize = NSSize(width: 680, height: 500)
         window.center()
@@ -69,6 +70,14 @@ final class SettingsWindowController {
     /// Close the settings window if open
     func close() {
         windowController?.close()
+        windowController = nil
+        hostingController = nil
+    }
+
+    /// Lets go of the window however it closes. A closed window that is kept
+    /// goes on redrawing its views with every app state change.
+    func windowWillClose(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow, window === windowController?.window else { return }
         windowController = nil
         hostingController = nil
     }

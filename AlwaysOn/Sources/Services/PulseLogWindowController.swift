@@ -4,7 +4,7 @@ import AppKit
 /// Window controller for the Pulse Log window
 /// Mirrors SettingsWindowController: a retained NSWindow hosting SwiftUI content
 @MainActor
-final class PulseLogWindowController {
+final class PulseLogWindowController: NSObject, NSWindowDelegate {
 
     // MARK: - Singleton
 
@@ -35,6 +35,7 @@ final class PulseLogWindowController {
         window.title = "Pulse Log"
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
         window.isReleasedWhenClosed = false
+        window.delegate = self
         window.setContentSize(NSSize(width: 580, height: 680))
         window.minSize = NSSize(width: 520, height: 560)
         window.center()
@@ -49,6 +50,14 @@ final class PulseLogWindowController {
     /// Close the window if open
     func close() {
         windowController?.close()
+        windowController = nil
+        hostingController = nil
+    }
+
+    /// Lets go of the window however it closes. A closed window that is kept
+    /// goes on redrawing its views with every app state change.
+    func windowWillClose(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow, window === windowController?.window else { return }
         windowController = nil
         hostingController = nil
     }
