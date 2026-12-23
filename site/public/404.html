@@ -2,28 +2,25 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Page not found · AlwaysOn</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Page not found: AlwaysOn</title>
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#f3f2ec">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
   <link rel="icon" type="image/png" href="/images/icon-64.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Mona+Sans:ital,wdth,wght@0,75..125,300..900;1,75..125,300..900&display=swap">
+  <link rel="apple-touch-icon" href="/images/icon-256.png">
+  <link rel="preload" href="/fonts/besley.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/styles.css">
 </head>
-<body>
-  <header class="topbar">
-    <a class="wordmark" href="/" aria-label="AlwaysOn home">
-      <span class="wordmark-a">Always</span>
-      <span class="wordmark-b">ON</span>
-    </a>
+<body class="idle">
+  <header class="top">
+    <a class="home-link" href="https://hafiezulzikry.com/"><svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="8" /><path d="M28 30v60M28 60h24M52 30v60M64 30h28L64 90h28" /></svg>Hafiezul Zikry</a>
   </header>
-  <main class="not-found">
-    <div class="eyebrow"><span class="dot" style="--c: var(--away)"></span><span>404</span></div>
-    <h1 class="display"><span class="serif accent-ink">this page is</span><br><span class="wide">Away</span></h1>
-    <p class="section-lede">There's nothing at this address.</p>
-    <a class="pill pill--signal" href="/">Go to the home page</a>
+  <main class="lost">
+    <h1><span class="sr">Page not found</span><span class="wordmark" aria-hidden="true">4<svg class="g-dot" viewBox="0 0 100 100" aria-hidden="true"><circle class="g-ring" cx="50" cy="50" r="50" /><circle cx="50" cy="50" r="50" /><path d="M50 24v28l17 12" pathLength="1" /></svg>4</span></h1>
+    <p class="lead">There's nothing at this address.</p>
+    <a class="btn" href="/">Go to AlwaysOn</a>
   </main>
 </body>
 </html>
