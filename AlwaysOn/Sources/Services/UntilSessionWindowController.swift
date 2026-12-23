@@ -4,7 +4,7 @@ import AppKit
 /// Window controller for the "Keep online until…" window
 /// Mirrors SettingsWindowController: a retained NSWindow hosting SwiftUI content
 @MainActor
-final class UntilSessionWindowController {
+final class UntilSessionWindowController: NSObject, NSWindowDelegate {
 
     // MARK: - Singleton
 
@@ -37,6 +37,7 @@ final class UntilSessionWindowController {
         window.title = "Keep Online Until"
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
         window.isReleasedWhenClosed = false
+        window.delegate = self
         window.setContentSize(NSSize(width: 480, height: 540))
         window.minSize = NSSize(width: 460, height: 500)
         window.center()
@@ -51,6 +52,14 @@ final class UntilSessionWindowController {
     /// Close the window if open
     func close() {
         windowController?.close()
+        windowController = nil
+        hostingController = nil
+    }
+
+    /// Lets go of the window however it closes. A closed window that is kept
+    /// goes on redrawing its views with every app state change.
+    func windowWillClose(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow, window === windowController?.window else { return }
         windowController = nil
         hostingController = nil
     }
