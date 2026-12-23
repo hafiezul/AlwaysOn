@@ -11,7 +11,8 @@ app = defines["app"]  # noqa: F821
 with open(defines["layout"]) as fp:  # noqa: F821
     L = json.load(fp)
 
-format = "UDZO"
+# LZMA: the smallest format, readable since macOS 10.15 (the app needs 13)
+format = "ULMO"
 files = [app]
 symlinks = {"Applications": "/Applications"}
 
