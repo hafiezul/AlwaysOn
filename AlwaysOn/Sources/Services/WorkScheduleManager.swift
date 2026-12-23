@@ -125,7 +125,7 @@ final class WorkScheduleManager: ObservableObject {
         let time = next.formatted(date: style, time: .shortened)
         let wait = formatTimeInterval(next.timeIntervalSince(now))
         if isWithinSchedule {
-            let isBreak = next != schedule.workdayEnd(on: now)
+            let isBreak = schedule.workdayEnd(on: now).map { next < $0 } ?? false
             return isBreak ? "Active until a break at \(time) (\(wait) remaining)" : "Active until \(time) (\(wait) remaining)"
         }
         return "Next: \(time) (in \(wait))"

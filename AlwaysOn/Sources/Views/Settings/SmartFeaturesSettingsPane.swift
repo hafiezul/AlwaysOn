@@ -26,7 +26,7 @@ struct SmartFeaturesSettingsPane: View {
                     HStack {
                         Text("Start Time")
                         Spacer()
-                        DatePicker("", selection: startTimeBinding, displayedComponents: .hourAndMinute)
+                        DatePicker("", selection: hoursBinding(start: true), displayedComponents: .hourAndMinute)
                             .labelsHidden()
                             .frame(width: 100)
                     }
@@ -34,7 +34,10 @@ struct SmartFeaturesSettingsPane: View {
                     HStack {
                         Text("End Time")
                         Spacer()
-                        DatePicker("", selection: endTimeBinding, displayedComponents: .hourAndMinute)
+                        if schedule.defaultHours.crossesMidnight {
+                            Text("next day").foregroundColor(.secondary)
+                        }
+                        DatePicker("", selection: hoursBinding(start: false), displayedComponents: .hourAndMinute)
                             .labelsHidden()
                             .frame(width: 100)
                     }
@@ -57,7 +60,8 @@ struct SmartFeaturesSettingsPane: View {
                         }
                     }
                     
-                    Text("Start and end apply to every active day unless the day has its own hours below.")
+                    Text("Start and end apply to every active day unless the day has its own hours below."
+                         + (schedule.hasOvernightHours ? " An overnight shift belongs to the day it starts on." : ""))
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
@@ -115,6 +119,12 @@ struct SmartFeaturesSettingsPane: View {
                         Text("–").foregroundColor(.secondary)
                         DatePicker("", selection: dayHoursBinding(weekday, start: false), displayedComponents: .hourAndMinute)
                             .labelsHidden()
+                        if schedule.hours(forWeekday: weekday).crossesMidnight {
+                            Image(systemName: "moon.fill")
+                                .foregroundColor(.secondary)
+                                .help("Ends the next day")
+                                .accessibilityLabel("Ends the next day")
+                        }
                     } else {
                         Text(schedule.hours(forWeekday: weekday).formatted)
                             .foregroundColor(.secondary)
@@ -145,15 +155,8 @@ struct SmartFeaturesSettingsPane: View {
             },
             set: { minutes in
                 updateSchedule { schedule in
-                    var hours = schedule.hours(forWeekday: weekday)
-                    if start {
-                        hours.startMinutes = minutes
-                        hours.endMinutes = max(hours.endMinutes, minutes + 1)
-                    } else {
-                        hours.endMinutes = minutes
-                        hours.startMinutes = min(hours.startMinutes, minutes - 1)
-                    }
-                    schedule.setHours(hours, forWeekday: weekday)
+                    let hours = schedule.hours(forWeekday: weekday)
+                    schedule.setHours(start ? hours.settingStart(minutes) : hours.settingEnd(minutes), forWeekday: weekday)
                 }
             })
     }
@@ -194,24 +197,18 @@ struct SmartFeaturesSettingsPane: View {
             },
             set: { minutes in
                 updateSchedule { schedule in
-                    var range = schedule.breakTime ?? MinuteRange(startMinutes: 720, endMinutes: 780)
-                    if start {
-                        range.startMinutes = minutes
-                        range.endMinutes = max(range.endMinutes, minutes + 1)
-                    } else {
-                        range.endMinutes = minutes
-                        range.startMinutes = min(range.startMinutes, minutes - 1)
-                    }
-                    schedule.breakTime = range.validated
+                    let range = schedule.breakTime ?? MinuteRange(startMinutes: 720, endMinutes: 780)
+                    schedule.breakTime = (start ? range.movingStart(to: minutes) : range.settingBreakEnd(minutes)).validated
                 }
             })
     }
 
     // MARK: - Days off
 
-    /// Skipped days from today on, soonest first
+    /// Skipped days from today on, soonest first, and a skipped overnight
+    /// shift that began yesterday until it would have ended
     private var upcomingDaysOff: [(key: String, date: Date)] {
-        let today = WorkSchedule.dayKey(for: Date())
+        let today = WorkSchedule.dayKey(for: schedule.shiftDay(for: Date()))
         let parser = DateFormatter()
         parser.calendar = Calendar.current
         parser.locale = Locale(identifier: "en_US_POSIX")
@@ -289,58 +286,15 @@ struct SmartFeaturesSettingsPane: View {
         )
     }
     
-    private var startTimeBinding: Binding<Date> {
-        Binding(
-            get: {
-                Calendar.current.date(
-                    bySettingHour: appState.workScheduleManager.schedule.startTimeMinutes / 60,
-                    minute: appState.workScheduleManager.schedule.startTimeMinutes % 60,
-                    second: 0,
-                    of: Date()
-                ) ?? Date()
-            },
-            set: { newDate in
-                let components = Calendar.current.dateComponents([.hour, .minute], from: newDate)
-                if let hour = components.hour, let minute = components.minute {
-                    let newStartMinutes = hour * 60 + minute
-                    appState.workScheduleManager.schedule.startTimeMinutes = newStartMinutes
-                    
-                    // Ensure end time is always after start time (minimum 1 minute gap)
-                    let minimumGap = 1
-                    if appState.workScheduleManager.schedule.endTimeMinutes <= newStartMinutes + minimumGap {
-                        // Cap at 23:59 (1439 minutes)
-                        appState.workScheduleManager.schedule.endTimeMinutes = min(newStartMinutes + minimumGap, 1439)
-                    }
+    private func hoursBinding(start: Bool) -> Binding<Date> {
+        minutesBinding(
+            get: { start ? schedule.startTimeMinutes : schedule.endTimeMinutes },
+            set: { minutes in
+                updateSchedule { schedule in
+                    let hours = schedule.defaultHours
+                    schedule.defaultHours = start ? hours.settingStart(minutes) : hours.settingEnd(minutes)
                 }
-            }
-        )
-    }
-    
-    private var endTimeBinding: Binding<Date> {
-        Binding(
-            get: {
-                Calendar.current.date(
-                    bySettingHour: appState.workScheduleManager.schedule.endTimeMinutes / 60,
-                    minute: appState.workScheduleManager.schedule.endTimeMinutes % 60,
-                    second: 0,
-                    of: Date()
-                ) ?? Date()
-            },
-            set: { newDate in
-                let components = Calendar.current.dateComponents([.hour, .minute], from: newDate)
-                if let hour = components.hour, let minute = components.minute {
-                    let newEndMinutes = hour * 60 + minute
-                    appState.workScheduleManager.schedule.endTimeMinutes = newEndMinutes
-                    
-                    // Ensure start time is always before end time (minimum 1 minute gap)
-                    let minimumGap = 1
-                    if appState.workScheduleManager.schedule.startTimeMinutes >= newEndMinutes - minimumGap {
-                        // Can't go below 0
-                        appState.workScheduleManager.schedule.startTimeMinutes = max(newEndMinutes - minimumGap, 0)
-                    }
-                }
-            }
-        )
+            })
     }
 }
 

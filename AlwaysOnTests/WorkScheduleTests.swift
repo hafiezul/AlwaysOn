@@ -52,9 +52,9 @@ final class WorkScheduleTests: XCTestCase {
         XCTAssertEqual(collapsed.startTimeMinutes, 600)
         XCTAssertEqual(collapsed.endTimeMinutes, 601)
 
-        let inverted = WorkSchedule(startTimeMinutes: 900, endTimeMinutes: 300)
-        XCTAssertEqual(inverted.startTimeMinutes, 900)
-        XCTAssertEqual(inverted.endTimeMinutes, 901)
+        let overnight = WorkSchedule(startTimeMinutes: 900, endTimeMinutes: 300)
+        XCTAssertEqual(overnight.startTimeMinutes, 900)
+        XCTAssertEqual(overnight.endTimeMinutes, 300)
 
         let overflown = WorkSchedule(startTimeMinutes: 2000, endTimeMinutes: 3000)
         XCTAssertEqual(overflown.startTimeMinutes, 1438)
@@ -165,8 +165,10 @@ final class WorkScheduleTests: XCTestCase {
 
     func testSetHoursValidatesTheRange() {
         var schedule = weekdayNineToFive
-        schedule.setHours(MinuteRange(startMinutes: 900, endMinutes: 300), forWeekday: 2)
+        schedule.setHours(MinuteRange(startMinutes: 900, endMinutes: 900), forWeekday: 2)
         XCTAssertEqual(schedule.hours(forWeekday: 2), MinuteRange(startMinutes: 900, endMinutes: 901))
+        schedule.setHours(MinuteRange(startMinutes: 900, endMinutes: 5000), forWeekday: 2)
+        XCTAssertEqual(schedule.hours(forWeekday: 2), MinuteRange(startMinutes: 900, endMinutes: 1439))
     }
 
     func testBreakSplitsTheDay() {
@@ -262,5 +264,130 @@ final class WorkScheduleTests: XCTestCase {
         XCTAssertEqual(schedule.timeUntilEnd(now: date(2026, 3, 9, 11, 0)), 3600)
         XCTAssertEqual(schedule.timeUntilNextStart(now: date(2026, 3, 9, 12, 30)), 1800)
         XCTAssertNil(schedule.timeUntilNextStart(now: date(2026, 3, 9, 11, 0)))
+    }
+
+    // MARK: - Overnight shifts
+
+    /// Monday to Friday nights, 22:00-06:00
+    private var nightShift: WorkSchedule {
+        WorkSchedule(isEnabled: true, activeDays: [2, 3, 4, 5, 6], startTimeMinutes: 22 * 60, endTimeMinutes: 6 * 60)
+    }
+
+    func testOvernightShiftRunsPastMidnightIntoAnInactiveDay() {
+        // 2026-03-09 is a Monday, 2026-03-14 a Saturday
+        XCTAssertFalse(nightShift.isWithinSchedule(on: date(2026, 3, 9, 5, 0)), "Sunday night has no shift")
+        XCTAssertFalse(nightShift.isWithinSchedule(on: date(2026, 3, 9, 21, 59)))
+        XCTAssertTrue(nightShift.isWithinSchedule(on: date(2026, 3, 9, 22, 0)))
+        XCTAssertTrue(nightShift.isWithinSchedule(on: date(2026, 3, 10, 0, 0)))
+        XCTAssertTrue(nightShift.isWithinSchedule(on: date(2026, 3, 10, 5, 59)))
+        XCTAssertFalse(nightShift.isWithinSchedule(on: date(2026, 3, 10, 6, 0)))
+        XCTAssertTrue(nightShift.isWithinSchedule(on: date(2026, 3, 14, 5, 0)), "Friday's shift ends on Saturday")
+        XCTAssertFalse(nightShift.isWithinSchedule(on: date(2026, 3, 14, 23, 0)))
+    }
+
+    func testOvernightTransitions() {
+        XCTAssertEqual(nightShift.nextTransition(after: date(2026, 3, 9, 12, 0)), date(2026, 3, 9, 22, 0))
+        XCTAssertEqual(nightShift.nextTransition(after: date(2026, 3, 9, 23, 0)), date(2026, 3, 10, 6, 0))
+        XCTAssertEqual(nightShift.nextTransition(after: date(2026, 3, 10, 1, 0)), date(2026, 3, 10, 6, 0))
+        XCTAssertEqual(nightShift.nextTransition(after: date(2026, 3, 14, 6, 0)), date(2026, 3, 16, 22, 0))
+        XCTAssertEqual(nightShift.workdayEnd(on: date(2026, 3, 9, 23, 0)), date(2026, 3, 10, 6, 0))
+        XCTAssertEqual(nightShift.workdayEnd(on: date(2026, 3, 10, 1, 0)), date(2026, 3, 10, 6, 0))
+        XCTAssertEqual(nightShift.workdayEnd(on: date(2026, 3, 10, 7, 0)), date(2026, 3, 11, 6, 0))
+    }
+
+    func testShiftEndingAtMidnight() {
+        let evening = WorkSchedule(isEnabled: true, activeDays: [2], startTimeMinutes: 16 * 60, endTimeMinutes: 0)
+        XCTAssertTrue(evening.isWithinSchedule(on: date(2026, 3, 9, 23, 59)))
+        XCTAssertFalse(evening.isWithinSchedule(on: date(2026, 3, 10, 0, 0)))
+        XCTAssertEqual(evening.nextTransition(after: date(2026, 3, 9, 17, 0)), date(2026, 3, 10, 0, 0))
+    }
+
+    func testBreaksInAnOvernightShift() {
+        var schedule = nightShift
+        // After midnight
+        schedule.breakTime = MinuteRange(startMinutes: 2 * 60, endMinutes: 3 * 60)
+        XCTAssertTrue(schedule.isWithinSchedule(on: date(2026, 3, 10, 1, 59)))
+        XCTAssertFalse(schedule.isWithinSchedule(on: date(2026, 3, 10, 2, 30)))
+        XCTAssertTrue(schedule.isWithinSchedule(on: date(2026, 3, 10, 3, 0)))
+        let two = date(2026, 3, 10, 2, 0).formatted(date: .omitted, time: .shortened)
+        XCTAssertEqual(schedule.menuHint(now: date(2026, 3, 9, 23, 0)), "Work hours until \(two), then a break")
+        let six = date(2026, 3, 10, 6, 0).formatted(date: .omitted, time: .shortened)
+        XCTAssertEqual(schedule.menuHint(now: date(2026, 3, 10, 4, 0)), "Work hours until \(six)")
+
+        // Across midnight
+        schedule.breakTime = MinuteRange(startMinutes: 23 * 60 + 30, endMinutes: 30)
+        XCTAssertEqual(schedule.windows(on: date(2026, 3, 9, 0, 0)), [MinuteRange(startMinutes: 1320, endMinutes: 1410),
+                                                                      MinuteRange(startMinutes: 1470, endMinutes: 1800)])
+        XCTAssertFalse(schedule.isWithinSchedule(on: date(2026, 3, 10, 0, 0)))
+    }
+
+    func testSkippingAfterMidnightSkipsTheShiftUnderWay() {
+        var schedule = nightShift
+        let now = date(2026, 3, 10, 1, 0)
+        XCTAssertEqual(schedule.shiftDay(for: now), date(2026, 3, 9, 0, 0))
+        schedule.setSkipped(true, on: schedule.shiftDay(for: now))
+        XCTAssertFalse(schedule.isWithinSchedule(on: now))
+        XCTAssertTrue(schedule.isWithinSchedule(on: date(2026, 3, 10, 22, 0)), "tonight's shift still runs")
+        XCTAssertEqual(schedule.shiftDay(for: now), date(2026, 3, 9, 0, 0), "so Undo finds the same shift")
+        let ten = date(2026, 3, 10, 22, 0).formatted(date: .omitted, time: .shortened)
+        XCTAssertEqual(schedule.menuHint(now: now), "Skipping this shift · Work hours start today at \(ten)")
+
+        // Pruning during the shift must not bring it back
+        schedule.pruneSkippedDays(before: now)
+        XCTAssertFalse(schedule.isWithinSchedule(on: now))
+        schedule.pruneSkippedDays(before: date(2026, 3, 10, 6, 0))
+        XCTAssertEqual(schedule.skippedDays, [])
+        XCTAssertEqual(schedule.shiftDay(for: date(2026, 3, 10, 6, 0)), date(2026, 3, 10, 0, 0))
+    }
+
+    func testShiftsThatMeetCountAsOne() {
+        var schedule = nightShift
+        // Tuesday starts the minute Monday's night shift ends
+        schedule.setHours(MinuteRange(startMinutes: 6 * 60, endMinutes: 14 * 60), forWeekday: 3)
+        XCTAssertEqual(schedule.nextTransition(after: date(2026, 3, 9, 23, 0)), date(2026, 3, 10, 14, 0))
+    }
+
+    func testOvernightTransitionsAgreeWithWithinScheduleAcrossDaylightSaving() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/New_York")!
+        var schedule = WorkSchedule(isEnabled: true, activeDays: Set(1...7), startTimeMinutes: 22 * 60, endTimeMinutes: 6 * 60)
+        schedule.breakTime = MinuteRange(startMinutes: 90, endMinutes: 150)
+        // Clocks go forward on 8 March 2026 and back on 1 November 2026
+        for (month, day) in [(3, 6), (10, 30)] {
+            var moment = calendar.date(from: DateComponents(year: 2026, month: month, day: day))!
+            let end = calendar.date(byAdding: .day, value: 5, to: moment)!
+            while moment < end {
+                guard let transition = schedule.nextTransition(after: moment, calendar: calendar) else { return XCTFail("no transition") }
+                XCTAssertGreaterThan(transition, moment)
+                XCTAssertEqual(schedule.isWithinSchedule(on: transition.addingTimeInterval(-1), calendar: calendar),
+                               schedule.isWithinSchedule(on: moment, calendar: calendar))
+                XCTAssertNotEqual(schedule.isWithinSchedule(on: transition, calendar: calendar),
+                                  schedule.isWithinSchedule(on: moment, calendar: calendar))
+                moment = transition
+            }
+        }
+    }
+
+    // MARK: - Editing a range
+
+    func testEditingHoursKeepsTheOtherEnd() {
+        let day = MinuteRange(startMinutes: 540, endMinutes: 1020)
+        XCTAssertEqual(day.settingStart(22 * 60), MinuteRange(startMinutes: 1320, endMinutes: 1020))
+        XCTAssertTrue(day.settingStart(22 * 60).crossesMidnight)
+        XCTAssertEqual(day.settingEnd(0), MinuteRange(startMinutes: 540, endMinutes: 0))
+        // The ends never meet, because an equal start and end means no hours
+        XCTAssertEqual(day.settingStart(1020), MinuteRange(startMinutes: 1020, endMinutes: 1021))
+        XCTAssertEqual(day.settingEnd(540), MinuteRange(startMinutes: 539, endMinutes: 540))
+        XCTAssertEqual(MinuteRange(startMinutes: 0, endMinutes: 60).settingEnd(0), MinuteRange(startMinutes: 1439, endMinutes: 0))
+    }
+
+    func testEditingABreakNeverMakesItNearlyADayLong() {
+        let lunch = MinuteRange(startMinutes: 720, endMinutes: 780)
+        XCTAssertEqual(lunch.movingStart(to: 840), MinuteRange(startMinutes: 840, endMinutes: 900))
+        XCTAssertEqual(lunch.movingStart(to: 1410), MinuteRange(startMinutes: 1410, endMinutes: 30))
+        XCTAssertEqual(lunch.settingBreakEnd(800), MinuteRange(startMinutes: 720, endMinutes: 800))
+        XCTAssertEqual(lunch.settingBreakEnd(660), MinuteRange(startMinutes: 659, endMinutes: 660))
+        XCTAssertEqual(MinuteRange(startMinutes: 1410, endMinutes: 1430).settingBreakEnd(30),
+                       MinuteRange(startMinutes: 1410, endMinutes: 30))
     }
 }

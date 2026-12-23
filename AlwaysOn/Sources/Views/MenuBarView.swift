@@ -102,15 +102,15 @@ struct MenuBarView: View {
                     NoticeRow(text: hint, systemImage: "calendar.badge.clock")
                     switch appState.todayScheduleAction {
                     case .skip?:
-                        Button("Skip Today") { appState.setWorkHoursSkipped(true) }
+                        Button(appState.isInShiftFromYesterday ? "Skip This Shift" : "Skip Today") { appState.setWorkHoursSkipped(true) }
                             .buttonStyle(.link)
                             .font(.caption)
-                            .help("No work hours today. Ends a session that work hours started.")
+                            .help("Skips these work hours. Ends a session that work hours started.")
                     case .undoSkip?:
                         Button("Undo") { appState.setWorkHoursSkipped(false) }
                             .buttonStyle(.link)
                             .font(.caption)
-                            .help("Bring back today's work hours")
+                            .help("Bring these work hours back")
                     case nil:
                         EmptyView()
                     }
