@@ -118,6 +118,17 @@ jobs:
           SPARKLE_PUBLIC_ED_KEY: ${{ vars.SPARKLE_PUBLIC_ED_KEY }}
         run: ./Scripts/build-app.sh
 
+      # The app ships without symbols; these make its crash reports readable
+      - name: Keep debug symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: AlwaysOn-${{ env.TAG_VERSION }}-dSYMs
+          path: |
+            build/Build/Products/Release/AlwaysOn.app.dSYM
+            build/Build/Products/Release/alwayson.dSYM
+          if-no-files-found: error
+          retention-days: 90
+
       - name: Package DMG
         run: |
           APP_PATH="build/Build/Products/Release/AlwaysOn.app"
