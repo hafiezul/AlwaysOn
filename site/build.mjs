@@ -1,7 +1,5 @@
-// Assembles dist/ from public/ plus the app icon, so the site's favicon is
-// always the app's own. It also bundles the page script with the parts of
-// three.js it uses. The page's screenshots are upscaled copies kept in
-// public/images/ (see README.md).
+// Assembles dist/ from public/ plus the app icon and the README's screenshots,
+// so the site always shows the app's own. It also bundles the page script.
 //
 // With --watch it keeps going: it rebundles when anything under client/
 // changes and copies files from public/ as they're saved, so `wrangler dev
@@ -14,6 +12,7 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, "..");
 const dist = join(here, "dist");
+const screenshots = join(repo, "screenshots");
 const icons = join(repo, "AlwaysOn/Resources/Assets.xcassets/AppIcon.appiconset");
 const watching = process.argv.includes("--watch");
 
@@ -23,6 +22,7 @@ if (!watching) rmSync(dist, { recursive: true, force: true });
 mkdirSync(join(dist, "images"), { recursive: true });
 
 cpSync(join(here, "public"), dist, { recursive: true });
+cpSync(screenshots, join(dist, "images"), { recursive: true });
 cpSync(join(icons, "icon_32x32@2x.png"), join(dist, "images/icon-64.png"));
 cpSync(join(icons, "icon_128x128@2x.png"), join(dist, "images/icon-256.png"));
 cpSync(join(icons, "icon_512x512.png"), join(dist, "images/icon-512.png"));
@@ -32,7 +32,6 @@ const bundle = (entry) =>
     entryPoints: [join(here, entry)],
     outdir: dist,
     bundle: true,
-    splitting: true,
     format: "esm",
     minify: !watching,
     sourcemap: watching ? "inline" : false,
@@ -41,8 +40,6 @@ const bundle = (entry) =>
     logLevel: watching ? "info" : "warning",
   });
 
-// The page's script, with GSAP and Lenis. The avatar and the parts of three.js
-// it uses go into a separate file that main.js imports once it's running.
 const bundles = [await bundle("client/main.js")];
 
 if (!watching) {
