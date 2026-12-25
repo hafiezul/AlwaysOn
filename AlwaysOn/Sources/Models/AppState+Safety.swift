@@ -17,6 +17,12 @@ extension AppState {
             performSafetyStop(.lowBattery(percent: powerSourceMonitor.state.percent ?? 0))
             return false
         }
+        displayDimmer.update(awayFor: awayFor, dimAfter: dimAfter) {
+            // Never on the lock screen, where the user's input can't be seen,
+            // nor while a video or presentation keeps the display on
+            systemEventMonitor.conditions == SystemConditions()
+                && !PowerAssertionManager.otherProcessKeepsDisplayAwake()
+        }
         return true
     }
 
@@ -58,6 +64,8 @@ extension AppState {
     /// Suspends the simulator while the Mac sleeps, locks, or switches users,
     /// and resumes it, with an immediate tick, once the condition clears
     func applySystemConditions(_ conditions: SystemConditions) {
+        // The lock screen must never come up dark, and sleep leaves no time to fade
+        displayDimmer.restore(immediately: true)
         let reason = conditions.suspensionReason(pauseWhileLocked: pauseWhileScreenLocked)
         guard reason != systemSuspension else { return }
         systemSuspension = reason

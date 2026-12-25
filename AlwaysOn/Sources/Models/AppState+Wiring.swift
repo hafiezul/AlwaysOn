@@ -129,6 +129,7 @@ extension AppState {
     func prepareForTermination() {
         activityHistory.closeOpenSegment()
         powerAssertions.hold(nil)
+        displayDimmer.restore(immediately: true)
         removeSessionStatus()
     }
 

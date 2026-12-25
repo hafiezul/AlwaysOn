@@ -119,8 +119,24 @@ final class AppState: NSObject, ObservableObject {
         didSet {
             UserDefaults.standard.set(awayLimit.rawValue, forKey: Keys.awayLimit)
             syncActiveProfileSettings()
-            activitySimulator.tracksRealInput = awayLimit != .off
+            updateRealInputTracking()
         }
+    }
+
+    /// Dim the built-in display after this long without input from the user
+    @Published var dimAfter: DimAfter {
+        didSet {
+            UserDefaults.standard.set(dimAfter.rawValue, forKey: Keys.dimAfter)
+            updateRealInputTracking()
+            if dimAfter == .never { displayDimmer.restore() }
+        }
+    }
+
+    let displayDimmer = DisplayDimmer(display: BuiltInDisplay())
+
+    /// Ticks work out how long the user has been away only when something uses it
+    private func updateRealInputTracking() {
+        activitySimulator.tracksRealInput = awayLimit != .off || dimAfter != .never
     }
 
     /// Stop a session when the battery reaches this level
@@ -448,6 +464,7 @@ final class AppState: NSObject, ObservableObject {
         static let globalHotKey = "globalHotKey"
         static let pauseWhileScreenLocked = "pauseWhileScreenLocked"
         static let awayLimit = "awayLimitHours"
+        static let dimAfter = "dimDisplayAfterMinutes"
         static let batteryStopThreshold = "batteryStopThreshold"
         static let timerStartedAt = "quickTimerStartedAt"
         static let menuBarLabelStyle = "menuBarLabelStyle"
@@ -539,6 +556,7 @@ final class AppState: NSObject, ObservableObject {
             .flatMap { try? JSONDecoder().decode(HotKey.self, from: $0) } ?? .default)
         self._pauseWhileScreenLocked = Published(initialValue: defaults.object(forKey: Keys.pauseWhileScreenLocked) as? Bool ?? true)
         self._awayLimit = Published(initialValue: initialBehavior.awayLimit)
+        self._dimAfter = Published(initialValue: DimAfter(rawValue: defaults.integer(forKey: Keys.dimAfter)) ?? .never)
         self._batteryStopThreshold = Published(initialValue: initialBehavior.batteryStopThreshold)
         self._switchProfilesByNetwork = Published(initialValue: defaults.bool(forKey: Keys.switchProfilesByNetwork))
         self._menuBarLabelStyle = Published(initialValue: MenuBarLabelStyle(rawValue: defaults.string(forKey: Keys.menuBarLabelStyle) ?? "") ?? .iconAndTime)
@@ -566,7 +584,9 @@ final class AppState: NSObject, ObservableObject {
             Task { @MainActor in self?.telemetry.recordInputFailure() }
         }
         systemSuspension = systemEventMonitor.conditions.suspensionReason(pauseWhileLocked: pauseWhileScreenLocked)
-        activitySimulator.tracksRealInput = awayLimit != .off
+        updateRealInputTracking()
+        // A crash while dimmed would have left the display dark
+        displayDimmer.restore()
         activitySimulator.shouldContinue = { [weak self] awayFor in
             MainActor.assumeIsolated { self?.continueAfterSafetyCheck(awayFor: awayFor) ?? true }
         }
@@ -895,6 +915,8 @@ final class AppState: NSObject, ObservableObject {
     
     func stopActivitySimulation() {
         activitySimulator.stop()
+        // Without ticks nothing would notice the user coming back
+        displayDimmer.restore()
         
         // Freeze the displayed duration for pause/resume, then stop counting.
         // The pausedSessionDuration is set in toggle() before stopping.

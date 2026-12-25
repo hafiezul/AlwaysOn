@@ -32,6 +32,7 @@ AlwaysOn is free. If it saves you some hassle, you can say thanks with a coffee:
 - Send mouse input, keyboard input, or alternate between them.
 - Use adaptive pacing to send input only after you've been idle, which cuts wake-ups.
 - Keep the Mac, or the Mac and display, awake during a session.
+- Dim the built-in display while you're away, and bring it back at your first input.
 - Save energy in Low Power Mode or when the Mac runs hot.
 - Skip input while you're using the Mac, or while no chat or meeting app is running.
 - Pause while the Mac sleeps, locks, or switches users.
@@ -120,6 +121,19 @@ AlwaysOn wakes the CPU only when something can change.
 **Settings > General > Power > Prevent sleep** keeps the Mac, or the Mac and display, awake during a session even when AlwaysOn sends no input. That covers times when no target app is running and commands run with `alwayson run`.
 
 It uses a macOS power assertion, which costs nothing while held. AlwaysOn releases it when the session pauses or stops, the Mac sleeps, or another user is switched in. While the screen is locked, only the Mac stays awake. Closing the lid still puts the Mac to sleep.
+
+### Dim the display while you're away
+
+**Settings > General > Power > Dim display when I'm away for** fades the built-in display's backlight out after 5, 10, 15, or 30 minutes, or an hour, without input from you. It's off by default. The session keeps running, and the display stays awake, so the Mac doesn't lock.
+
+- The display fades out over 8 seconds, once per absence. Your first key press, click, scroll, or pointer move fades it back in over a second, even halfway through the fade out. AlwaysOn's own input never brightens it.
+- If you change the brightness yourself while it's fading or dark, AlwaysOn leaves it where you put it, and doesn't dim again until you've been back and gone away again. If you've already turned the display all the way down, it does nothing.
+- AlwaysOn checks when it's about to send input, so the display can dim a few minutes later than the time you chose.
+- It doesn't dim while another app keeps the display on, such as during a video, or while the screen is locked.
+- Your brightness also comes back when the session pauses or stops, and at once, without a fade, when the Mac locks or sleeps or AlwaysOn quits. After a crash, it comes back the next time AlwaysOn opens.
+- External displays don't dim. macOS has no public API for brightness, so a macOS update could stop this from working.
+
+On a 16-inch M2 Pro MacBook Pro at half brightness, dimming cut the backlight from 5.3 W to 0.2 W.
 
 ### Target apps
 
