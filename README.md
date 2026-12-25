@@ -131,7 +131,9 @@ It uses a macOS power assertion, which costs nothing while held. AlwaysOn releas
 - AlwaysOn checks when it's about to send input, so the display can dim a few minutes later than the time you chose.
 - It doesn't dim while another app keeps the display on, such as during a video, or while the screen is locked.
 - Your brightness also comes back when the session pauses or stops, and at once, without a fade, when the Mac locks or sleeps or AlwaysOn quits. After a crash, it comes back the next time AlwaysOn opens.
-- External displays don't dim. macOS has no public API for brightness, so a macOS update could stop this from working.
+- With **Pulse the keyboard light while dimmed** on (it's off by default), the keyboard light swells slowly while the display is dark, so the Mac doesn't look switched off. It starts once the display is fully dark and goes back to its own level when you return. If the keyboard light is off, or you change it, AlwaysOn leaves it alone.
+- With notifications on, AlwaysOn explains the dark display the first three times you come back to it.
+- External displays don't dim. macOS has no public API for the brightness of the display or the keyboard light, so a macOS update could stop either from working.
 
 On a 16-inch M2 Pro MacBook Pro at half brightness, dimming cut the backlight from 5.3 W to 0.2 W.
 

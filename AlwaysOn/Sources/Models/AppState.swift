@@ -134,6 +134,16 @@ final class AppState: NSObject, ObservableObject {
 
     let displayDimmer = DisplayDimmer(display: BuiltInDisplay())
 
+    /// Pulse the keyboard light while the display is dimmed
+    @Published var glowsWhileDimmed: Bool {
+        didSet {
+            UserDefaults.standard.set(glowsWhileDimmed, forKey: Keys.glowsWhileDimmed)
+            if !glowsWhileDimmed { keyboardGlow.stop() }
+        }
+    }
+
+    let keyboardGlow = KeyboardGlow(light: BuiltInKeyboardLight())
+
     /// Ticks work out how long the user has been away only when something uses it
     private func updateRealInputTracking() {
         activitySimulator.tracksRealInput = awayLimit != .off || dimAfter != .never
@@ -465,6 +475,8 @@ final class AppState: NSObject, ObservableObject {
         static let pauseWhileScreenLocked = "pauseWhileScreenLocked"
         static let awayLimit = "awayLimitHours"
         static let dimAfter = "dimDisplayAfterMinutes"
+        static let glowsWhileDimmed = "pulseKeyboardLightWhileDimmed"
+        static let dimNoticeCount = "dimNoticeCount"
         static let batteryStopThreshold = "batteryStopThreshold"
         static let timerStartedAt = "quickTimerStartedAt"
         static let menuBarLabelStyle = "menuBarLabelStyle"
@@ -556,6 +568,7 @@ final class AppState: NSObject, ObservableObject {
             .flatMap { try? JSONDecoder().decode(HotKey.self, from: $0) } ?? .default)
         self._pauseWhileScreenLocked = Published(initialValue: defaults.object(forKey: Keys.pauseWhileScreenLocked) as? Bool ?? true)
         self._awayLimit = Published(initialValue: initialBehavior.awayLimit)
+        self._glowsWhileDimmed = Published(initialValue: defaults.bool(forKey: Keys.glowsWhileDimmed))
         self._dimAfter = Published(initialValue: DimAfter(rawValue: defaults.integer(forKey: Keys.dimAfter)) ?? .never)
         self._batteryStopThreshold = Published(initialValue: initialBehavior.batteryStopThreshold)
         self._switchProfilesByNetwork = Published(initialValue: defaults.bool(forKey: Keys.switchProfilesByNetwork))
@@ -587,6 +600,8 @@ final class AppState: NSObject, ObservableObject {
         updateRealInputTracking()
         // A crash while dimmed would have left the display dark
         displayDimmer.restore()
+        keyboardGlow.restoreAfterCrash()
+        setupDimming()
         activitySimulator.shouldContinue = { [weak self] awayFor in
             MainActor.assumeIsolated { self?.continueAfterSafetyCheck(awayFor: awayFor) ?? true }
         }
