@@ -196,22 +196,26 @@ function place(name) {
     const rect = element.getBoundingClientRect();
     return { x: rect.x - area.x, y: rect.y - area.y, w: rect.width, h: rect.height };
   };
+  const roomy = ({ x, y, w, h }) => ({ x: x - GAP, y: y - GAP, w: w + GAP * 2, h: h + GAP * 2 });
   const floor = box(shelf.firstElementChild).y;
   const demo = ["hours", "until", "term", "pulse"].includes(name);
   const keep = [
     [box($(".copy .btn")), 9],
-    [box($(".copy")), demo ? 3 : 8],
-    [box($(".coffee")), 4],
+    [roomy(box($(".copy"))), demo ? 3 : 8],
+    [roomy(box($(".coffee"))), 4],
     [box($(".menu")), 40],
-    [box($("#you")), demo ? 12 : 0.5],
-    ...stack.filter((other) => other !== name).map((other) => [box(windows.get(other)), other === "chat" ? 0.3 : 2]),
+    [box($("#you")), demo ? 12 : 0],
+    ...stack.filter((other) => other !== name).map((other) => [box(windows.get(other)), other === "chat" ? (demo ? 0.3 : 0) : 2]),
   ];
   const w = win.offsetWidth;
   const h = win.offsetHeight;
   const right = Math.max(GAP, area.width - w - GAP);
   const bottom = Math.max(GAP, floor - h - GAP);
-  const chat = box(windows.get("chat"));
-  const home = { x: chat.x + (chat.w - w) / 2, y: bottom };
+  // Centred in the chat's column, whether or not the chat is open
+  const left = layout() === "wide" ? box($(".copy")).x + box($(".copy")).w : 0;
+  const menu = box($(".menu"));
+  const edge = layout() === "wide" && menu.w ? menu.x : area.width;
+  const home = { x: left + (edge - left - w) / 2, y: bottom };
   let best = null;
   for (let y = GAP; y <= bottom; y += GRID) {
     for (let x = GAP; x <= right; x += GRID) {

@@ -136,8 +136,8 @@ export function createMac(onEvent) {
   // Time -------------------------------------------------------------------------
 
   mac.tick = (minutes) => {
+    count(mac.now + minutes);
     mac.now += minutes;
-    if (mac.active()) mac.online += minutes;
     settle();
   };
 
@@ -147,12 +147,25 @@ export function createMac(onEvent) {
     const target = today() * DAY + time;
     const idle = mac.idle() + Math.abs(target - mac.now);
     const back = target < mac.now;
+    count(target);
     mac.now = target;
     mac.lastInput = target - idle;
     mac.lastSend = -Infinity;
     if (back && mac.session) mac.session.start = Math.min(mac.session.start, target);
     settle();
   };
+
+  // Adds the time up to `next` to today's online time, which starts over at
+  // midnight and can't be longer than the day so far
+  function count(next) {
+    const midnight = Math.floor(next / DAY) * DAY;
+    if (midnight > mac.now) mac.online = 0;
+    if (mac.active()) {
+      const until = Math.min(next, mac.session.end ?? next);
+      mac.online += Math.max(0, until - Math.max(mac.now, midnight));
+    }
+    mac.online = Math.min(mac.online, next - midnight);
+  }
 
   function release() {
     // Pausing or resuming takes a session away from whatever started it
