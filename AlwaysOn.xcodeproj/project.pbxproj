@@ -76,6 +76,10 @@
 		B100000000000003 /* RunningAppMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = B200000000000003 /* RunningAppMonitor.swift */; };
 		B100000000000002 /* PowerPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = B200000000000002 /* PowerPolicy.swift */; };
 		B100000000000001 /* PowerPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = B200000000000001 /* PowerPolicy.swift */; };
+		D1A0000000000011 /* DisplayDimmer.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A0000000000001 /* DisplayDimmer.swift */; };
+		D1A0000000000012 /* DisplayDimmer.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A0000000000002 /* DisplayDimmer.swift */; };
+		D1A0000000000013 /* DisplayDimmerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A0000000000003 /* DisplayDimmerTests.swift */; };
+		D1A0000000000014 /* BuiltInDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A0000000000004 /* BuiltInDisplay.swift */; };
 		1000000000000001 /* AlwaysOnApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2000000000000001 /* AlwaysOnApp.swift */; };
 		1000000000000002 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2000000000000002 /* AppState.swift */; };
 		1000000000000003 /* ActivitySimulator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2000000000000003 /* ActivitySimulator.swift */; };
@@ -183,6 +187,10 @@
 		B200000000000003 /* RunningAppMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunningAppMonitor.swift; sourceTree = "<group>"; };
 		B200000000000002 /* PowerPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PowerPolicy.swift; path = ../AlwaysOn/Sources/Models/PowerPolicy.swift; sourceTree = "<group>"; };
 		B200000000000001 /* PowerPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PowerPolicy.swift; sourceTree = "<group>"; };
+		D1A0000000000001 /* DisplayDimmer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayDimmer.swift; sourceTree = "<group>"; };
+		D1A0000000000002 /* DisplayDimmer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DisplayDimmer.swift; path = ../AlwaysOn/Sources/Models/DisplayDimmer.swift; sourceTree = "<group>"; };
+		D1A0000000000003 /* DisplayDimmerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayDimmerTests.swift; sourceTree = "<group>"; };
+		D1A0000000000004 /* BuiltInDisplay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuiltInDisplay.swift; sourceTree = "<group>"; };
 		2000000000000001 /* AlwaysOnApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlwaysOnApp.swift; sourceTree = "<group>"; };
 		2000000000000002 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
 		2000000000000003 /* ActivitySimulator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivitySimulator.swift; sourceTree = "<group>"; };
@@ -317,6 +325,7 @@
 				F200000000000006 /* MenuAsks.swift */,
 				B200000000000007 /* ActivityHistory.swift */,
 				B200000000000001 /* PowerPolicy.swift */,
+				D1A0000000000001 /* DisplayDimmer.swift */,
 				2000000000000022 /* ActivityGate.swift */,
 				2000000000000024 /* URLCommand.swift */,
 				2000000000000025 /* SessionSource.swift */,
@@ -336,6 +345,7 @@
 			children = (
 				DA12915155D99276 /* FocusFilter.swift */,
 				D6FEF8AF0259D4A3 /* PowerAssertionManager.swift */,
+				D1A0000000000004 /* BuiltInDisplay.swift */,
 				D63EAB243EB2FFBF /* EnergyMonitor.swift */,
 				B200000000000014 /* WiFiNetworkMonitor.swift */,
 				F200000000000003 /* TelemetryClient.swift */,
@@ -441,8 +451,10 @@
 				F200000000000007 /* MenuAsks.swift */,
 				B200000000000008 /* ActivityHistory.swift */,
 				B200000000000006 /* PowerPolicyTests.swift */,
+				D1A0000000000003 /* DisplayDimmerTests.swift */,
 				B200000000000004 /* RunningAppMonitor.swift */,
 				B200000000000002 /* PowerPolicy.swift */,
+				D1A0000000000002 /* DisplayDimmer.swift */,
 				2000000000000030 /* WorkScheduleTests.swift */,
 				AF00000000000002 /* CalendarDaysOff.swift */,
 				AF00000000000003 /* CalendarDaysOffTests.swift */,
@@ -599,6 +611,8 @@
 				B100000000000005 /* SystemEventMonitor.swift in Sources */,
 				B100000000000003 /* RunningAppMonitor.swift in Sources */,
 				B100000000000001 /* PowerPolicy.swift in Sources */,
+				D1A0000000000011 /* DisplayDimmer.swift in Sources */,
+				D1A0000000000014 /* BuiltInDisplay.swift in Sources */,
 				1000000000000001 /* AlwaysOnApp.swift in Sources */,
                 C20000000000000000000003,
 				1000000000000002 /* AppState.swift in Sources */,
@@ -658,8 +672,10 @@
 				F100000000000008 /* MenuAsksTests.swift in Sources */,
 				B100000000000008 /* ActivityHistory.swift in Sources */,
 				B100000000000006 /* PowerPolicyTests.swift in Sources */,
+				D1A0000000000013 /* DisplayDimmerTests.swift in Sources */,
 				B100000000000004 /* RunningAppMonitor.swift in Sources */,
 				B100000000000002 /* PowerPolicy.swift in Sources */,
+				D1A0000000000012 /* DisplayDimmer.swift in Sources */,
 				1000000000000030 /* WorkScheduleTests.swift in Sources */,
 				AE00000000000002 /* CalendarDaysOff.swift in Sources */,
 				AE00000000000003 /* CalendarDaysOffTests.swift in Sources */,

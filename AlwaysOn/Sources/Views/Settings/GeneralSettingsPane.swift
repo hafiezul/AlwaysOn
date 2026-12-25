@@ -223,6 +223,17 @@ struct GeneralSettingsPane: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
 
+                Picker("Dim display when I'm away for", selection: $appState.dimAfter) {
+                    ForEach(DimAfter.allCases) { option in
+                        Text(option.title).tag(option)
+                    }
+                }
+                .pickerStyle(.menu)
+
+                Text("Slowly fades the built-in display to dark during a session once you haven't touched the keyboard or mouse for this long, and fades it back at your first input. The session keeps running. If you change the brightness yourself, your setting stays. AlwaysOn doesn't dim while another app keeps the display on, such as during a video. External displays don't dim.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+
                 Toggle("Save energy in Low Power Mode or when hot", isOn: $appState.savesEnergyWhenConstrained)
 
                 Text(energyCaption)
