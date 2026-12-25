@@ -123,7 +123,7 @@ extension AppState {
 
     // MARK: - Automation Handlers
     
-    func handleWorkScheduleChange(isWithinSchedule: Bool) {
+    func handleWorkScheduleChange(isWithinSchedule: Bool, byClock: Bool = true) {
         guard workScheduleManager.schedule.isEnabled else { return }
         
         if isWithinSchedule {
@@ -138,7 +138,10 @@ extension AppState {
                 notificationManager.notifyWorkScheduleStarted()
             }
         } else {
-            guard isScheduleControlledSession && hasActiveOrPausedSession else { return }
+            guard hasActiveOrPausedSession,
+                  (sessionSource ?? .manual).endsWithWorkHours(workScheduleManager.schedule,
+                                                               quickTimerDeadline: quickTimerEndTime,
+                                                               byClock: byClock, now: Date()) else { return }
             
             stopSession()
             lastAutoStop = AutoStopEvent(reason: .workHoursEnded, date: Date())
@@ -148,10 +151,10 @@ extension AppState {
 
     func setupAutomationObservers() {
         // Work Schedule: Auto-enable/disable based on schedule
-        workScheduleManager.onScheduleStateChanged = { [weak self] (isWithinSchedule: Bool) in
+        workScheduleManager.onScheduleStateChanged = { [weak self] isWithinSchedule, byClock in
             guard let self else { return }
             Task { @MainActor in
-                self.handleWorkScheduleChange(isWithinSchedule: isWithinSchedule)
+                self.handleWorkScheduleChange(isWithinSchedule: isWithinSchedule, byClock: byClock)
             }
         }
     }

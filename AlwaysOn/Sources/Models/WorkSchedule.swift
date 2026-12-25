@@ -26,6 +26,10 @@ struct WorkSchedule: Codable, Equatable {
 
     /// Local dates ("yyyy-MM-dd") with no work hours: holidays, days off, Skip Today
     var skippedDays: Set<String> = []
+
+    /// Whether the end of the day's work hours also ends sessions the user
+    /// started without an end time
+    var endsOpenSessions = false
     
     // MARK: - Computed Properties
     
@@ -149,6 +153,13 @@ struct WorkSchedule: Codable, Equatable {
     /// when that day has none. For an overnight shift that is the next morning.
     func workdayEnd(on date: Date, calendar: Calendar = .current) -> Date? {
         workPeriods(startingOn: shiftDay(for: date, calendar: calendar), calendar: calendar).last?.end
+    }
+
+    /// Whether `date` falls between two work periods of one shift
+    func isBreak(at date: Date, calendar: Calendar = .current) -> Bool {
+        guard isEnabled, !isWithinSchedule(on: date, calendar: calendar) else { return false }
+        let periods = workPeriods(startingOn: shiftDay(for: date, calendar: calendar), calendar: calendar)
+        return periods.contains { $0.end <= date } && periods.contains { $0.start > date }
     }
 
     // MARK: - Skipped Days
@@ -410,10 +421,11 @@ struct DayHours: Codable, Equatable, Identifiable {
 
 extension WorkSchedule {
     private enum CodingKeys: String, CodingKey {
-        case isEnabled, activeDays, startTimeMinutes, endTimeMinutes, customHours, breakTime, skippedDays
+        case isEnabled, activeDays, startTimeMinutes, endTimeMinutes, customHours, breakTime, skippedDays,
+             endsOpenSessions
     }
 
-    /// Schedules saved before custom hours, breaks, and skipped days have none
+    /// Schedules saved before a field existed get its default
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         isEnabled = try container.decode(Bool.self, forKey: .isEnabled)
@@ -423,6 +435,7 @@ extension WorkSchedule {
         customHours = try container.decodeIfPresent([DayHours].self, forKey: .customHours) ?? []
         breakTime = try container.decodeIfPresent(MinuteRange.self, forKey: .breakTime)
         skippedDays = try container.decodeIfPresent(Set<String>.self, forKey: .skippedDays) ?? []
+        endsOpenSessions = try container.decodeIfPresent(Bool.self, forKey: .endsOpenSessions) ?? false
     }
 }
 

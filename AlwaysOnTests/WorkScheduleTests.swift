@@ -247,6 +247,7 @@ final class WorkScheduleTests: XCTestCase {
         schedule.setHours(MinuteRange(startMinutes: 600, endMinutes: 900), forWeekday: 6)
         schedule.breakTime = MinuteRange(startMinutes: 720, endMinutes: 780)
         schedule.setSkipped(true, on: date(2026, 12, 25, 12, 0))
+        schedule.endsOpenSessions = true
         let decoded = try JSONDecoder().decode(WorkSchedule.self, from: JSONEncoder().encode(schedule))
         XCTAssertEqual(decoded, schedule)
 
@@ -256,6 +257,48 @@ final class WorkScheduleTests: XCTestCase {
         XCTAssertNil(old.breakTime)
         XCTAssertEqual(old.skippedDays, [])
         XCTAssertEqual(old.activeDays, [2, 3])
+        XCTAssertFalse(old.endsOpenSessions)
+    }
+
+    func testIsBreakOnlyBetweenPeriodsOfOneShift() {
+        var schedule = weekdayNineToFive
+        schedule.breakTime = MinuteRange(startMinutes: 720, endMinutes: 780)
+        XCTAssertFalse(schedule.isBreak(at: date(2026, 3, 9, 8, 0)))
+        XCTAssertFalse(schedule.isBreak(at: date(2026, 3, 9, 11, 0)))
+        XCTAssertTrue(schedule.isBreak(at: date(2026, 3, 9, 12, 0)))
+        XCTAssertFalse(schedule.isBreak(at: date(2026, 3, 9, 13, 0)))
+        XCTAssertFalse(schedule.isBreak(at: date(2026, 3, 9, 17, 0)))
+
+        // 10 PM to 6 AM with a break at 2 AM; the next shift is still ahead at 6 AM
+        var overnight = WorkSchedule(isEnabled: true, startTimeMinutes: 22 * 60, endTimeMinutes: 6 * 60)
+        overnight.breakTime = MinuteRange(startMinutes: 120, endMinutes: 180)
+        XCTAssertTrue(overnight.isBreak(at: date(2026, 3, 10, 2, 30)))
+        XCTAssertFalse(overnight.isBreak(at: date(2026, 3, 10, 6, 0)))
+    }
+
+    func testEndOfWorkHoursEndsOpenSessionsOnlyWhenAsked() {
+        var schedule = weekdayNineToFive
+        schedule.breakTime = MinuteRange(startMinutes: 720, endMinutes: 780)
+        let evening = date(2026, 3, 9, 17, 0)
+        let lunch = date(2026, 3, 9, 12, 0)
+        func ends(_ source: SessionSource, deadline: Date? = nil, byClock: Bool = true, at now: Date) -> Bool {
+            source.endsWithWorkHours(schedule, quickTimerDeadline: deadline, byClock: byClock, now: now)
+        }
+
+        XCTAssertFalse(ends(.manual, at: evening), "off by default")
+        XCTAssertTrue(ends(.workSchedule(profileName: ""), at: evening))
+
+        schedule.endsOpenSessions = true
+        XCTAssertTrue(ends(.manual, at: evening))
+        XCTAssertTrue(ends(.quickTimer, at: evening), "a no-limit timer has no end")
+        XCTAssertFalse(ends(.manual, deadline: evening.addingTimeInterval(600), at: evening))
+        XCTAssertFalse(ends(.manual, at: lunch), "a break isn't the end")
+        XCTAssertFalse(ends(.manual, byClock: false, at: evening), "a schedule edit isn't the end")
+        XCTAssertTrue(ends(.workSchedule(profileName: ""), byClock: false, at: lunch))
+        for source in [SessionSource.until(date: evening.addingTimeInterval(600), label: nil),
+                       .runningCommand(token: UUID(), now: evening), .focus, .app(name: "Zoom")] {
+            XCTAssertFalse(ends(source, at: evening))
+        }
     }
 
     func testTimeUntilHelpersFollowWindows() {

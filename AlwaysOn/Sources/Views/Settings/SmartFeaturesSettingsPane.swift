@@ -73,6 +73,7 @@ struct SmartFeaturesSettingsPane: View {
                 perDayHoursSection
                 breakSection
                 daysOffSection
+                endOfDaySection
             }
 
             Section {
@@ -91,7 +92,7 @@ struct SmartFeaturesSettingsPane: View {
                     
                 }
                 
-                Text("Automatically enable AlwaysOn during your work hours. Manual starts and stops always win, and schedule end only stops schedule-started sessions. Turn on notifications in General to hear when work hours start and end.")
+                Text("Automatically enable AlwaysOn during your work hours. Work hours never replace a session that is already running. Turn on notifications in General to hear when work hours start and end.")
                     .font(.caption)
                     .foregroundColor(.secondary)
             } header: {
@@ -259,6 +260,21 @@ struct SmartFeaturesSettingsPane: View {
                     for date in dates { schedule.setSkipped(true, on: date) }
                 }
             }
+        }
+    }
+
+    // MARK: - End of the day
+
+    private var endOfDaySection: some View {
+        Section {
+            Toggle("Also end sessions I started", isOn: Binding(
+                get: { schedule.endsOpenSessions },
+                set: { on in updateSchedule { $0.endsOpenSessions = on } }))
+            Text("When the day's work hours end, also stop a session you started without an end time, so a forgotten one doesn't keep the display on overnight. Breaks don't stop it. Leave this off to stay online around the clock.")
+                .font(.caption)
+                .foregroundColor(.secondary)
+        } header: {
+            Text("When Work Hours End")
         }
     }
 

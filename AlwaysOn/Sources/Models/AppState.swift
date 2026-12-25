@@ -506,11 +506,6 @@ final class AppState: NSObject, ObservableObject {
         isActive || sessionSource != nil || pausedSessionDuration > 0 || activeSessionDuration > 0
     }
 
-    var isScheduleControlledSession: Bool {
-        guard case .workSchedule = sessionSource else { return false }
-        return true
-    }
-    
     // MARK: - Initialization
     
     override init() {
