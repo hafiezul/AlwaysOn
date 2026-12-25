@@ -3,6 +3,8 @@
 // counts. Nothing is stored in the browser, and the page reads fine without
 // any of this.
 import { setupDesktop } from "./desktop.js";
+import { setupLayout } from "./layout.js";
+import { openWindow, setupWindows } from "./windows.js";
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -15,40 +17,56 @@ document.addEventListener("click", (event) => {
   if (link) track("outbound_click", link.dataset.outbound);
 });
 
-if (location.hash === "#download") startDownload();
+// /download sends browsers to /#download
+const wantsDownload = location.hash === "#download";
+if (wantsDownload) history.replaceState(null, "", location.pathname); // a reload shouldn't download again
+
+setupLayout();
+setupPagers();
 setupDesktop();
-setupHelp();
+setupWindows();
+if (wantsDownload) startDownload();
+
+// Every download button also opens the install steps, since that's when they're needed
+document.addEventListener("click", (event) => {
+  const link = event.target.closest?.('[data-outbound="download"]');
+  if (link) downloadStarted(link);
+});
 loadLatest();
 
-// /download sends browsers here, so the download starts the way it does from
-// the button. GitHub serves the DMG as an attachment, so the page stays put.
+// Starts the download the way a button does. GitHub serves the DMG as an
+// attachment, so the page stays put.
 function startDownload() {
   const link = document.createElement("a");
   link.href = "/download/dmg";
   document.body.append(link);
   link.click();
   link.remove();
-  const meta = $("[data-version]");
-  meta.dataset.started = "true";
-  meta.textContent = "Your download has started";
-  // The fonts change the layout above this section, so land on it once they're in
-  document.fonts.ready.then(() => $("#download").scrollIntoView());
-  history.replaceState(null, "", location.pathname); // a reload shouldn't download again
+  downloadStarted();
 }
 
-// Help shows one topic at a time beside its list
-function setupHelp() {
-  const help = $("[data-help]");
-  const buttons = [...help.querySelectorAll("[data-topic]")];
-  const show = (name) => {
-    for (const button of buttons) {
-      const current = button.dataset.topic === name;
-      button.setAttribute("aria-pressed", String(current));
-      $("#t-" + button.dataset.topic).classList.toggle("current", current);
-    }
-  };
-  for (const button of buttons) button.addEventListener("click", () => show(button.dataset.topic));
-  show("how");
+function downloadStarted(from) {
+  const meta = $("[data-version]");
+  meta.dataset.started = "true";
+  meta.textContent = "Your download has started. Next, three steps.";
+  $("[data-get]").textContent = "Download again";
+  openWindow("install", from);
+}
+
+// How it works and Screenshots show one page at a time beside a list
+function setupPagers() {
+  for (const pager of document.querySelectorAll("[data-pager]")) {
+    const buttons = [...pager.querySelectorAll("[data-page]")];
+    const show = (button) => {
+      for (const other of buttons) {
+        other.setAttribute("aria-pressed", String(other === button));
+        document.getElementById(other.dataset.page).classList.toggle("current", other === button);
+      }
+      pager.querySelector(".pages").scrollTop = 0;
+    };
+    for (const button of buttons) button.addEventListener("click", () => show(button));
+    show(buttons[0]);
+  }
 }
 
 // Latest version and star count, from the Worker -------------------------------
@@ -60,6 +78,7 @@ async function loadLatest() {
     const { version, stars } = await response.json();
     const meta = $("[data-version]");
     if (version && !meta.dataset.started) meta.textContent = `Version ${version}, a DMG from GitHub Releases`;
+    if (version) $("[data-about-version]").textContent = `Version ${version}, for macOS 13 or later`;
     if (stars > 0) $("[data-stars]").textContent = `(${stars.toLocaleString()})`;
   } catch {}
 }

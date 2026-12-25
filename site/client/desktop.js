@@ -1,13 +1,14 @@
 // The playable desktop: draws the model in mac.js into the page's menu, chat
 // and windows, and passes clicks and commands back to it.
 import { AWAY_AFTER, DAY, clock, countdown, createMac, duration } from "./mac.js";
+import { layout, onLayout } from "./layout.js";
+import { closeWindow, isOpen, onOpen, openWindow, reveal } from "./windows.js";
 
 const $ = (selector, within = document) => within.querySelector(selector);
 const $$ = (selector, within = document) => [...within.querySelectorAll(selector)];
 const root = document.documentElement;
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const TICK = 250;
-const roomy = matchMedia("(min-width: 1120px)");
 
 // Write only what changed, so nothing is announced or repainted needlessly
 const put = (element, text) => {
@@ -24,7 +25,6 @@ const el = (tag, text = "", className = "") => {
 };
 
 export function setupDesktop() {
-  const stage = $("[data-stage]");
   let steppedAway = false;
   let choosingPause = false;
   let job = null; // the command running in Terminal
@@ -46,7 +46,10 @@ export function setupDesktop() {
     log.append(line);
     const events = $$(".event", log);
     if (events.length > 2) events[0].remove(); // so status changes don't push out the conversation
+    log.scrollTop = log.scrollHeight;
   };
+  say("Maya", "Good news, the coffee machine is fixed.", 571);
+  say("Jonas", "Finally.", 574);
   say("Jonas", "Standup moves to 10:30 today.", 588);
   say("Maya", "Can someone check the release notes?", 604);
   say("You", "On it. I'll send them back before lunch.", 609);
@@ -156,7 +159,7 @@ export function setupDesktop() {
     const line = el("li", "Input posted");
     line.append(el("time", clock(mac.now)));
     list.prepend(line);
-    while (list.children.length > 6) list.lastChild.remove();
+    while (list.children.length > 5) list.lastChild.remove();
     put($("[data-sent]"), String(mac.sent));
   }
 
@@ -199,40 +202,25 @@ export function setupDesktop() {
     draw();
   }
 
-  // The menu hangs from the menu bar on wide screens and is part of the page on
-  // narrow ones, where the menu bar icon scrolls to it instead.
-  let tucked = false; // closed because the desktop scrolled away
+  // On the wide desktop the menu hangs from the menu bar. Elsewhere it's always
+  // on the page, and the menu bar icon takes you to it.
   const showMenu = (open) => {
     menu.classList.toggle("shut", !open);
     toggle.setAttribute("aria-expanded", String(open));
   };
   toggle.addEventListener("click", () => {
-    tucked = false;
-    if (roomy.matches) return showMenu(menu.classList.contains("shut"));
-    showMenu(true);
+    if (layout() === "wide") return showMenu(menu.classList.contains("shut"));
+    closeWindow();
     reveal(menu);
+    $("[data-primary]").focus({ preventScroll: true });
   });
   menu.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || !roomy.matches) return;
+    if (event.key !== "Escape" || layout() !== "wide") return;
+    event.stopPropagation();
     showMenu(false);
     toggle.focus();
   });
-  new IntersectionObserver(
-    ([entry]) => {
-      const gone = entry.intersectionRatio < 0.45;
-      stage.classList.toggle("gone", gone);
-      if (!roomy.matches) return;
-      if (gone && !menu.classList.contains("shut")) {
-        tucked = true;
-        showMenu(false);
-      } else if (!gone && tucked) {
-        tucked = false;
-        showMenu(true);
-      }
-    },
-    { threshold: [0, 0.45, 1] },
-  ).observe($("[data-desk]"));
-  roomy.addEventListener("change", () => showMenu(true));
+  onLayout(() => showMenu(true));
 
   // Coffee ------------------------------------------------------------------------
 
@@ -256,20 +244,19 @@ export function setupDesktop() {
     );
     $$(".idle-bar i").forEach((cell, index) => cell.classList.toggle("full", !sending && index < idle));
 
-    const where = roomy.matches ? "In the AlwaysOn menu on the right" : "In the menu below";
     put(
       $("[data-coach]"),
       sending && steppedAway
-        ? "You're still Available. AlwaysOn sends the input while you're gone."
+        ? "Still Available. AlwaysOn is sending input for you."
         : sending
           ? "AlwaysOn is running. Now get coffee and watch your dot."
           : mac.session
             ? "Paused. AlwaysOn sends nothing until you resume."
             : mac.presence === "away"
-              ? "Your team sees you as Away. " + where + ", press Keep Online."
+              ? "Your team sees you as Away. Press Keep Online in the menu."
               : steppedAway
                 ? "You've left. Nobody is touching this Mac."
-                : "This desktop works. Leave the Mac alone for five minutes and see what your team sees.",
+                : "Leave the Mac alone for five minutes and see what your team sees.",
     );
   }
 
@@ -282,50 +269,7 @@ export function setupDesktop() {
     addEventListener(type, present, { passive: true });
   }
 
-  // Windows -----------------------------------------------------------------------
-
-  const windows = new Map($$("[data-win]").map((win) => [win.dataset.win, win]));
-  let top = 10;
-  let opener = null;
-  const reveal = (element) => {
-    element.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  };
-
-  function open(name, from) {
-    const win = windows.get(name);
-    if (!roomy.matches && name !== "chat") {
-      for (const other of windows.values()) if (other !== win) other.classList.remove("open");
-    }
-    win.classList.add("open");
-    win.classList.remove("closed");
-    win.style.zIndex = ++top;
-    opener = from ?? null;
-    if (name === "until") prepareUntil();
-    drawDock();
-    win.focus?.({ preventScroll: true });
-    if (!roomy.matches) reveal(win);
-  }
-  function close(win) {
-    win.classList.remove("open");
-    win.classList.add("closed");
-    drawDock();
-    const target = opener?.isConnected && opener.offsetParent ? opener : $('.dock [data-open="' + win.dataset.win + '"]');
-    target?.focus({ preventScroll: roomy.matches });
-  }
-  function drawDock() {
-    for (const [name, win] of windows) {
-      const shown = name === "chat" ? !win.classList.contains("closed") : win.classList.contains("open");
-      $('.dock [data-open="' + name + '"]').classList.toggle("running", shown);
-    }
-  }
-  for (const button of $$("[data-open]")) button.addEventListener("click", () => open(button.dataset.open, button));
-  for (const win of windows.values()) {
-    win.addEventListener("pointerdown", () => (win.style.zIndex = ++top));
-    win.addEventListener("focusin", () => (win.style.zIndex = ++top));
-    win.addEventListener("keydown", (event) => event.key === "Escape" && win.dataset.win !== "chat" && close(win));
-    for (const button of $$("[data-close]", win)) button.addEventListener("click", () => close(win));
-    makeDraggable(win, stage);
-  }
+  onOpen("until", () => prepareUntil());
 
   // Schedule ----------------------------------------------------------------------
 
@@ -360,7 +304,7 @@ export function setupDesktop() {
     if (document.activeElement !== scrub || Math.abs(scrub.value - time) >= 5) scrub.value = time;
     setAttr(scrub, "aria-valuetext", clock(time) + ", " + (mac.presence === "away" ? "Away" : "Available"));
     put($("[data-scrub-time]"), clock(time));
-    put($("[data-scrub-state]"), mac.session?.source === "hours" ? "Work hours, session running" : mac.active() ? "Your own session is running" : mac.hours.on ? "Outside work hours, no session" : "Schedule is off");
+    put($("[data-scrub-state]"), (mac.presence === "away" ? "Away. " : "Available. ") + (mac.session?.source === "hours" ? "Work hours are on" : mac.active() ? "Your own session is running" : mac.hours.on ? "Outside work hours" : "Schedule is off"));
     const blocks = mac.blocks();
     const key = JSON.stringify([blocks, mac.hours.on]);
     if (key === drawnBlocks) return;
@@ -437,8 +381,8 @@ export function setupDesktop() {
     const label = byEvent ? endLabel : $("[data-until-label]").value.trim();
     mac.start(end - mac.now, "until", { label });
     draw();
-    close(windows.get("until"));
-    if (!roomy.matches) reveal($("#you"));
+    closeWindow("until");
+    reveal($("#you"));
   });
 
   // Terminal ------------------------------------------------------------------------
@@ -567,10 +511,9 @@ export function setupDesktop() {
     drawMenu();
     drawDesk();
     drawSchedule();
-    if (windows.get("until").classList.contains("open")) drawUntil();
+    if (isOpen("until")) drawUntil();
   }
 
-  drawDock();
   draw();
   let last = performance.now();
   setInterval(() => {
@@ -584,28 +527,4 @@ export function setupDesktop() {
 
 function spoken(minutes) {
   return minutes < 60 ? minutes + " minutes" : minutes / 60 + (minutes === 60 ? " hour" : " hours");
-}
-
-// Windows can be moved by their title bar on the wide layout
-function makeDraggable(win, stage) {
-  const handle = win.querySelector("[data-drag]");
-  let x = 0;
-  let y = 0;
-  handle.addEventListener("pointerdown", (event) => {
-    if (!roomy.matches || event.button || event.target.closest("button")) return;
-    event.preventDefault();
-    handle.setPointerCapture(event.pointerId);
-    const box = win.getBoundingClientRect();
-    const area = stage.getBoundingClientRect();
-    const from = { x: event.clientX - x, y: event.clientY - y };
-    const min = { x: x + 120 - box.right, y: y + area.top - box.top };
-    const max = { x: x + innerWidth - 120 - box.left, y: y + area.bottom - 90 - box.top };
-    const move = (e) => {
-      x = Math.min(max.x, Math.max(min.x, e.clientX - from.x));
-      y = Math.min(max.y, Math.max(min.y, e.clientY - from.y));
-      win.style.translate = x + "px " + y + "px";
-    };
-    handle.addEventListener("pointermove", move);
-    handle.addEventListener("lostpointercapture", () => handle.removeEventListener("pointermove", move), { once: true });
-  });
 }
