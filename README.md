@@ -210,13 +210,14 @@ The list shows the newest 200 entries. The totals count from launch or the last 
 
 ## Work hours
 
-**Settings > Schedule** starts a session when work hours begin. When they end, it stops a session that work hours started. Manual starts and stops always win.
+**Settings > Schedule** starts a session when work hours begin. When they end, it stops a session that work hours started. Sessions you started keep running unless you turn on **Also end sessions I started**.
 
 - An end time earlier than the start makes an overnight shift, such as 10:00 PM to 6:00 AM. The shift belongs to the day it starts on, so with Friday active, Friday's shift runs into Saturday morning.
 - **Hours by Day** gives a weekday its own hours, such as a shorter Friday. Other days use the default start and end.
 - **Break** pauses work hours at the same time every day, such as lunch. A session that work hours started stops at the break and starts again when the break ends.
 - **Days Off** lists dates with no work hours, such as holidays. **Skip Today** in the menu adds today. After midnight in an overnight shift it reads **Skip This Shift** and skips the one under way. AlwaysOn clears past dates on its own.
   - **Find Days Off in Calendar…** looks at the next 60 days and lists workdays whose work hours are fully covered by an out-of-office event or an all-day event. Out-of-office days start ticked; other all-day events start unticked. Only the days you choose are added, and AlwaysOn saves the dates, not the events. It asks for calendar access the first time you use it, and never reads your calendar otherwise.
+- **Also end sessions I started** stops a session with no end time when the day's work hours end, so a forgotten one doesn't keep the display on overnight. It's off by default. Breaks, **Skip Today**, and schedule edits don't stop these sessions, and neither do timers, Until, command, Focus, or app sessions, which have their own end. A session you start after work hours runs until the next workday's end.
 
 Work hours wake AlwaysOn only at the next start, break, or end.
 

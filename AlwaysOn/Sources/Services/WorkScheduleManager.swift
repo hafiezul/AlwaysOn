@@ -20,14 +20,16 @@ final class WorkScheduleManager: ObservableObject {
     // MARK: - Private Properties
     
     private var checkTimer: Timer?
+    private var isApplyingEdit = false
 
     /// Lands each check just past a minute boundary, after the schedule's minute flips
     private let transitionLead: TimeInterval = 0.5
 
     // MARK: - Callbacks
     
-    /// Called when schedule state changes (enters or exits work hours)
-    var onScheduleStateChanged: ((Bool) -> Void)?
+    /// Called when schedule state changes (enters or exits work hours).
+    /// `byClock` is false when an edit to the schedule caused the change.
+    var onScheduleStateChanged: ((_ isWithinSchedule: Bool, _ byClock: Bool) -> Void)?
     
     // MARK: - Initialization
     
@@ -98,10 +100,12 @@ final class WorkScheduleManager: ObservableObject {
         // Publish only real changes, so observers don't redraw on every check
         guard nowWithinSchedule != isWithinSchedule else { return }
         isWithinSchedule = nowWithinSchedule
-        onScheduleStateChanged?(nowWithinSchedule)
+        onScheduleStateChanged?(nowWithinSchedule, !isApplyingEdit)
     }
 
     private func handleScheduleChange() {
+        isApplyingEdit = true
+        defer { isApplyingEdit = false }
         if schedule.isEnabled {
             startMonitoring()
         } else {

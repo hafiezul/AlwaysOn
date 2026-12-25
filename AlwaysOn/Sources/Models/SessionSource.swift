@@ -70,6 +70,21 @@ enum SessionSource: Codable, Equatable {
         }
     }
 
+    /// Whether the end of work hours ends this session. Sessions that work
+    /// hours started always end. Ones the user started without an end time end
+    /// only when the schedule says so, and then only once the clock passes the
+    /// end of the day's hours: not at a break, and not on a schedule edit.
+    func endsWithWorkHours(_ schedule: WorkSchedule, quickTimerDeadline: Date?, byClock: Bool, now: Date,
+                           calendar: Calendar = .current) -> Bool {
+        switch self {
+        case .workSchedule: return true
+        case .manual, .quickTimer:
+            return schedule.endsOpenSessions && byClock && quickTimerDeadline == nil
+                && !schedule.isBreak(at: now, calendar: calendar)
+        case .until, .command, .focus, .app: return false
+        }
+    }
+
     var relinquishingCommand: SessionSource {
         guard case .command(_, let deadline) = self else { return self }
         return .until(date: deadline, label: nil)
