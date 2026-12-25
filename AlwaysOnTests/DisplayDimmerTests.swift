@@ -101,6 +101,32 @@ final class DisplayDimmerTests: XCTestCase {
         XCTAssertTrue(dimmer.isDimmed)
     }
 
+    func testReportsDarknessOnlyWhenFullyDark() {
+        var events: [String] = []
+        dimmer.onDark = { events.append("dark") }
+        dimmer.onDarkEnded = { events.append($0 ? "ended at once" : "ended") }
+        // Input halfway: never fully dark
+        tick(awayMinutes: 10)
+        run(4)
+        display.onInput?()
+        run(2)
+        XCTAssertEqual(events, [])
+
+        tick(awayMinutes: 0)
+        tick(awayMinutes: 10)
+        run(9)
+        display.onInput?()
+        run(2)
+        XCTAssertEqual(events, ["dark", "ended"])
+
+        tick(awayMinutes: 0)
+        tick(awayMinutes: 10)
+        run(9)
+        display.brightness = nil
+        dimmer.restore(immediately: true)
+        XCTAssertEqual(events, ["dark", "ended", "dark", "ended at once"], "also with the lid closed")
+    }
+
     func testInputDuringTheFadeOutTurnsItAround() {
         tick(awayMinutes: 10)
         run(4)

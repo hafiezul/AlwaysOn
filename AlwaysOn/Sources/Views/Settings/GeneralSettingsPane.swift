@@ -234,6 +234,14 @@ struct GeneralSettingsPane: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
 
+                if appState.dimAfter != .never {
+                    Toggle("Pulse the keyboard light while dimmed", isOn: $appState.glowsWhileDimmed)
+
+                    Text("A slow glow shows that the Mac is on, not switched off. Your keyboard light goes back to its own level when you return. If you keep it off, it stays off.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+
                 Toggle("Save energy in Low Power Mode or when hot", isOn: $appState.savesEnergyWhenConstrained)
 
                 Text(energyCaption)

@@ -52,6 +52,7 @@ final class NotificationManager: NSObject, ObservableObject {
         case networkProfile = "com.alwayson.profile.network"
         case endingSoon = "com.alwayson.session.endingsoon"
         case appSession = "com.alwayson.session.app"
+        case displayDimmed = "com.alwayson.display.dimmed"
     }
     
     private enum NotificationAction: String {
@@ -221,6 +222,17 @@ final class NotificationManager: NSObject, ObservableObject {
     /// Take back the ending-soon warning once its end time moved or passed
     func withdrawEndingSoon() {
         notificationCenter.removeDeliveredNotifications(withIdentifiers: [NotificationIdentifier.endingSoon.rawValue])
+    }
+
+    /// Explain on return why the display was dark
+    /// - Returns: whether notifications are on, so the note was sent
+    func notifyDisplayWasDimmed() -> Bool {
+        guard canSendNotifications else { return false }
+
+        sendNotification(identifier: .displayDimmed,
+                         title: "Your Mac Stayed On",
+                         body: "AlwaysOn dimmed the display while you were away.")
+        return true
     }
 
     /// Send notification when opening an app started a session

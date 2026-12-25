@@ -60,6 +60,14 @@ final class DisplayDimmer {
     private var stopFrames: (() -> Void)?
     private var hasDimmedThisAbsence = false
     private var isRestoring = false
+    /// Whether the fade out finished and nothing has ended the darkness yet
+    private var isDark = false
+
+    /// Called when the display has become fully dark
+    var onDark: (() -> Void)?
+    /// Called when the darkness ends, before any fade back
+    var onDarkEnded: ((_ immediately: Bool) -> Void)?
+    /// The brightness last set here; dark when an earlier launch dimmed
     private var lastSetLevel: Float = 0
 
     /// The brightness to go back to, nil while not dimmed. Kept in the
@@ -106,7 +114,10 @@ final class DisplayDimmer {
         lastSetLevel = level
         hasDimmedThisAbsence = true
         display.startWatchingForInput { [weak self] in self?.restore() }
-        fade(from: level, to: 0, duration: Self.fadeOutDuration) {}
+        fade(from: level, to: 0, duration: Self.fadeOutDuration) { [weak self] in
+            self?.isDark = true
+            self?.onDark?()
+        }
     }
 
     /// Brings the brightness back; does nothing while not dimmed
@@ -115,6 +126,10 @@ final class DisplayDimmer {
         guard let level = savedLevel, immediately || !isRestoring else { return }
         endFade()
         display.stopWatchingForInput()
+        if isDark {
+            isDark = false
+            onDarkEnded?(immediately)
+        }
         // With the lid closed there is no display to restore; keep the level for later
         guard let current = display.brightness else { return }
         guard !wasChangedByUser(current) else { return finish() }
@@ -169,7 +184,11 @@ final class DisplayDimmer {
 
     /// 60 frames a second, only while a fade runs
     static func runLoopTimer(_ onFrame: @escaping () -> Void) -> (() -> Void) {
-        let timer = Timer(timeInterval: 1 / 60, repeats: true) { _ in onFrame() }
+        runLoopTimer(framesPerSecond: 60, onFrame)
+    }
+
+    static func runLoopTimer(framesPerSecond: Double, _ onFrame: @escaping () -> Void) -> (() -> Void) {
+        let timer = Timer(timeInterval: 1 / framesPerSecond, repeats: true) { _ in onFrame() }
         // Common modes keep the fade moving while a menu is open
         RunLoop.main.add(timer, forMode: .common)
         return { timer.invalidate() }

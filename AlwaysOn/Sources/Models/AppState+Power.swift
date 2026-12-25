@@ -31,6 +31,34 @@ extension AppState {
             .store(in: &cancellables)
     }
 
+    /// How many times to explain the dark display on return
+    private static let dimNoticeLimit = 3
+
+    func setupDimming() {
+        displayDimmer.onDark = { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.glowsWhileDimmed else { return }
+                self.keyboardGlow.start()
+            }
+        }
+        displayDimmer.onDarkEnded = { [weak self] immediately in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.keyboardGlow.stop(immediately: immediately)
+                // Still active and with time to fade means the user came back
+                if !immediately && self.isActive { self.explainDimming() }
+            }
+        }
+    }
+
+    /// Says why the display was dark, the first few times only
+    private func explainDimming() {
+        let defaults = UserDefaults.standard
+        let count = defaults.integer(forKey: Keys.dimNoticeCount)
+        guard count < Self.dimNoticeLimit, notificationManager.notifyDisplayWasDimmed() else { return }
+        defaults.set(count + 1, forKey: Keys.dimNoticeCount)
+    }
+
     /// Holds the power assertion the current session needs, or releases it
     func refreshPowerAssertion() {
         let targetAppReady = !requireTargetApp || runningAppMonitor.isAnyRunning(targetApps)
