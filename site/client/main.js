@@ -53,6 +53,11 @@ function downloadStarted(from) {
   openWindow("install", from);
 }
 
+// A screenshot opens at full size in the version on show, light or dark
+for (const link of document.querySelectorAll(".shots .full")) {
+  link.addEventListener("click", () => (link.href = link.querySelector("img").currentSrc || link.href));
+}
+
 // How it works and Screenshots show one page at a time beside a list
 function setupPagers() {
   for (const pager of document.querySelectorAll("[data-pager]")) {
