@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-presence="available">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -13,155 +13,258 @@
   <meta property="og:image" content="https://alwayson.hafiezulzikry.com/og.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="AlwaysOn, with a green status dot for its O. Step away. Stay green.">
+  <meta property="og:image:alt" content="AlwaysOn. Step away. Stay green. A large green sun, like a status dot, over coloured hills.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ffffff">
   <link rel="icon" type="image/png" href="/images/icon-64.png">
   <link rel="apple-touch-icon" href="/images/icon-256.png">
-  <link rel="preload" href="/fonts/besley.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/styles.css">
-  <!-- The status dots start at Away; main.js turns them green -->
-  <script>document.documentElement.classList.add("idle")</script>
-  <script type="module" src="/main.js"></script>
+  <!-- Without the script, the windows are laid out as a plain page -->
+  <script>document.documentElement.classList.add("js")</script>
+  <script type="module" src="/main.js" onerror="document.documentElement.classList.remove('js')"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
+  <svg class="sprite" aria-hidden="true">
+    <symbol id="i-radio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M8.3 15.7a5.2 5.2 0 0 1 0-7.4M15.7 8.3a5.2 5.2 0 0 1 0 7.4M5.3 18.7a9.5 9.5 0 0 1 0-13.4M18.7 5.3a9.5 9.5 0 0 1 0 13.4"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v8M7 6.3a8 8 0 1 0 10 0"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5.5v13M15.5 5.5v13" stroke-width="4"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/></symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24"><path d="M6 6.5a8.5 8.5 0 1 0 6-2.5v3.5M12 12.5 8.5 9"/></symbol>
+    <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2.5 13H7l2.5-8 4 15 2.5-9 1.5 2h4"/></symbol>
+    <symbol id="i-people" viewBox="0 0 24 24"><circle cx="8.5" cy="9" r="3"/><circle cx="16.5" cy="8" r="2.5"/><path d="M2.5 19c0-3.5 2.5-5.5 6-5.5s6 2 6 5.5zM15 12.8c3.8-.8 6.5 1.2 6.5 4.7h-4"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M8 3v3M16 3v3M8 13.5h.01M12 13.5h.01M16 13.5h.01M8 16.5h.01M12 16.5h.01"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M5.6 18.4l2.2-2.2M16.2 7.8l2.2-2.2"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></symbol>
+    <symbol id="i-hours" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="2"/><path d="M8 8v8M16 8v8M8 12h8"/></symbol>
+    <symbol id="i-term" viewBox="0 0 24 24"><path d="m5 7 5 5-5 5M12.5 17H19"/></symbol>
+    <symbol id="i-coffee" viewBox="0 0 24 24"><path d="M4 9h13v6.5a4.5 4.5 0 0 1-4.5 4.5h-4A4.5 4.5 0 0 1 4 15.5zM17 11h1.5a2.5 2.5 0 0 1 0 5H17M8 3v2.5M12.5 3v2.5"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M9 6 4 11l5 5M4 11h10a6 6 0 0 1 6 6v1"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 5.5 6.5 6.5L9 18.5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3 10a13 13 0 0 1 18 0M6.5 13.5a8 8 0 0 1 11 0"/><circle cx="12" cy="17.5" r="1.5" fill="currentColor"/></symbol>
+    <symbol id="i-battery" viewBox="0 0 24 24"><rect x="2" y="7.5" width="17.5" height="9" rx="2.5"/><path d="M22 10.5v3"/><rect x="4.2" y="9.7" width="11" height="4.6" rx="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
+  </svg>
 
-  <header class="top">
-    <a class="home-link" href="https://hafiezulzikry.com/"><svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="8" /><path d="M28 30v60M28 60h24M52 30v60M64 30h28L64 90h28" /></svg>Hafiezul Zikry</a>
-    <a href="https://github.com/hafiezul/AlwaysOn" data-outbound="github">GitHub <span data-stars></span></a>
+  <header class="bar">
+    <a class="bar-name" href="#main"><img src="/images/icon-64.png" width="20" height="20" alt="">AlwaysOn</a>
+    <nav aria-label="Page">
+      <a class="bar-get" href="/download/dmg" data-outbound="download">Download</a>
+      <a class="bar-more" href="#download-title">Install</a>
+      <a class="bar-more" href="#help">Help</a>
+      <a class="bar-more" href="https://github.com/hafiezul/AlwaysOn" data-outbound="github">GitHub <span data-stars></span></a>
+    </nav>
+    <div class="bar-end live">
+      <button class="bar-status" type="button" aria-expanded="true" aria-controls="menu" data-menu-toggle>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle class="o" cx="8" cy="8" r="6"/><circle class="f" cx="8" cy="8" r="6"/></svg>
+        <span class="sr">AlwaysOn menu, </span><span class="sr" data-bar-state>off</span><span data-bar-left></span>
+      </button>
+      <svg class="i deco" aria-hidden="true"><use href="#i-wifi"/></svg><svg class="i deco" aria-hidden="true"><use href="#i-battery"/></svg>
+      <span class="bar-clock"><span class="sr">Demo clock: </span><span data-clock>Mon 10:12 AM</span></span>
+    </div>
   </header>
 
   <main id="main">
-    <section class="hero">
-      <h1><span class="sr">AlwaysOn</span><span class="wordmark" aria-hidden="true">Always<svg class="g-dot" viewBox="0 0 100 100" aria-hidden="true"><circle class="g-ring" cx="50" cy="50" r="50" /><circle cx="50" cy="50" r="50" /><path d="M50 24v28l17 12" pathLength="1" /></svg>n</span></h1>
-      <div class="hero-text">
-        <p class="lead">Step away. Stay green. AlwaysOn is a Mac menu bar app that keeps you Available on Teams, Slack, and Zoom.</p>
-        <div class="get">
-          <a class="btn" href="/download/dmg" data-outbound="download">Download for Mac</a>
-          <p>Free, for macOS 13 or later</p>
+    <section class="desk" aria-label="Introduction and live demo" data-desk>
+      <svg class="wall" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <circle class="sun-rim" cx="800" cy="520" r="372"/>
+      <circle class="sun" cx="800" cy="520" r="318"/>
+      <path fill="#0e1b3d" opacity=".1" d="M0 706C190 640 330 668 520 726S900 806 1100 690s250-120 340-96v306H0z"/>
+      <path fill="#ff7a5e" d="M0 716C190 650 330 678 520 736S900 816 1100 700s250-120 340-96v296H0z"/>
+      <path fill="#0e1b3d" opacity=".12" d="M0 806c150-70 270-60 420-20s330 40 520-36 340-60 500 24v126H0z"/>
+      <path fill="#ffc72c" d="M0 816c150-70 270-60 420-20s330 40 520-36 340-60 500 24v116H0z"/>
+      <path fill="#0e1b3d" opacity=".12" d="M0 832c200 44 380 34 600-4s420-50 840 18v54H0z"/>
+      <path fill="#1b45e0" d="M0 842c200 44 380 34 600-4s420-50 840 18v44H0z"/>
+    </svg>
+      <div class="stage" data-stage>
+        <div class="copy">
+          <h1>Step away. <br>Stay green.</h1>
+          <p class="lead">AlwaysOn is a free Mac menu bar app. It keeps you shown as active in Teams, Slack, Zoom and Discord while you're away from your desk.</p>
+          <a class="btn" href="/download/dmg" data-outbound="download"><svg class="i " aria-hidden="true"><use href="#i-down"/></svg>Download for Mac</a>
+          <p class="fine">Free and open source. macOS 13 or later.</p>
         </div>
-      </div>
-      <div class="demo" data-demo hidden>
-        <button class="switch" type="button" role="switch" aria-checked="false" aria-describedby="demo-text" data-switch><i aria-hidden="true"></i>AlwaysOn</button>
-        <p id="demo-text" data-demo-text></p>
-      </div>
-    </section>
 
-    <section class="why">
-      <p>Your status turns yellow when the Mac sits idle. AlwaysOn sends a small input every 45 seconds, so it stays green while you get coffee.</p>
-    </section>
+        <section class="win chat" aria-label="Demo chat app" data-win="chat">
+          <div class="titlebar" data-drag><button class="light close live" type="button" data-close aria-label="Close chat"></button><i class="light" aria-hidden="true"></i><i class="light" aria-hidden="true"></i><span>Chat</span></div>
+          <div class="you" id="you">
+            <div class="face"><svg viewBox="0 0 100 100" aria-hidden="true"><clipPath id="face"><circle cx="50" cy="50" r="50"/></clipPath><g clip-path="url(#face)"><rect width="100" height="100" fill="#1b45e0"/><circle cx="50" cy="42" r="19" fill="#fff"/><path d="M14 104c0-24 16-37 36-37s36 13 36 37z" fill="#fff"/></g></svg><svg class="dot" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17"/><path d="M20 11v9.5l6 4"/></svg></div>
+            <div class="you-text">
+              <p class="you-name">You</p>
+              <p class="you-status"><span data-presence-text>Available</span></p>
+            </div>
+            <div class="idle live">
+              <p data-idle-text>Mac in use</p>
+              <div class="idle-bar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+          </div>
+          <ol class="log live" data-log aria-label="Messages"></ol>
+        </section>
 
-    <section class="apps" id="apps" aria-labelledby="apps-title">
-      <div class="head">
-        <h2 id="apps-title">Works with</h2>
-        <p>Turn on target apps, and AlwaysOn sends input only while one of them is running.</p>
-      </div>
-      <ul>
-        <li><span class="app-name">Microsoft Teams</span><span class="app-status"><svg class="g-dot" viewBox="0 0 100 100" aria-hidden="true"><circle class="g-ring" cx="50" cy="50" r="50" /><circle cx="50" cy="50" r="50" /><path d="M50 24v28l17 12" pathLength="1" /></svg><span class="when-on">Available</span><span class="when-off" aria-hidden="true">Away</span></span></li>
-        <li><span class="app-name">Slack</span><span class="app-status"><svg class="g-dot" viewBox="0 0 100 100" aria-hidden="true"><circle class="g-ring" cx="50" cy="50" r="50" /><circle cx="50" cy="50" r="50" /><path d="M50 24v28l17 12" pathLength="1" /></svg><span class="when-on">Active</span><span class="when-off" aria-hidden="true">Away</span></span></li>
-        <li><span class="app-name">Zoom</span><span class="app-status"><svg class="g-dot" viewBox="0 0 100 100" aria-hidden="true"><circle class="g-ring" cx="50" cy="50" r="50" /><circle cx="50" cy="50" r="50" /><path d="M50 24v28l17 12" pathLength="1" /></svg><span class="when-on">Available</span><span class="when-off" aria-hidden="true">Away</span></span></li>
-        <li><span class="app-name">Discord</span><span class="app-status"><svg class="g-dot" viewBox="0 0 100 100" aria-hidden="true"><circle class="g-ring" cx="50" cy="50" r="50" /><circle cx="50" cy="50" r="50" /><path d="M50 24v28l17 12" pathLength="1" /></svg><span class="when-on">Online</span><span class="when-off" aria-hidden="true">Idle</span></span></li>
-        <li class="app-any"><span class="app-name">Any other app on your Mac</span></li>
-      </ul>
-    </section>
-
-    <section class="look" id="app" aria-labelledby="app-title">
-      <div class="look-first">
-        <div>
-          <h2 id="app-title">Runs from the menu bar</h2>
-          <p>AlwaysOn has no Dock icon and no window to keep open. The menu shows the time left in a session and a strip of recent inputs.</p>
+        <div class="coffee live">
+          <button class="mug" type="button" aria-pressed="false" data-coffee><svg class="i " aria-hidden="true"><use href="#i-coffee"/></svg><span data-coffee-label>Get coffee</span></button>
+          <p><span data-coach role="status">This desktop works. Leave the Mac alone for five minutes and see what your team sees.</span> <small>One second here is one minute on your Mac.</small></p>
         </div>
-        <figure class="shot">
-          <picture>
-            <source srcset="/images/menu-dark.png" media="(prefers-color-scheme: dark)">
-            <img src="/images/menu.png" width="288" height="352" loading="lazy" decoding="async" alt="The AlwaysOn menu during a timed session, with 1:13:00 left, Pause and Stop buttons, and Add time chips">
-          </picture>
-          <figcaption>The menu during a timed session</figcaption>
-        </figure>
-      </div>
-      <div class="look-rest">
-        <figure class="shot">
-          <picture>
-            <source srcset="/images/keep-online-until-dark.png" media="(prefers-color-scheme: dark)">
-            <img src="/images/keep-online-until.png" width="480" height="572" loading="lazy" decoding="async" alt="The Keep Online Until window, choosing an end time or a calendar event">
-          </picture>
-          <figcaption>Keep Online Until</figcaption>
-        </figure>
-        <figure class="shot">
-          <picture>
-            <source srcset="/images/pulse-log-dark.png" media="(prefers-color-scheme: dark)">
-            <img src="/images/pulse-log.png" width="580" height="712" loading="lazy" decoding="async" alt="The Pulse Log window listing recent input attempts">
-          </picture>
-          <figcaption>Pulse Log</figcaption>
-        </figure>
-        <figure class="shot">
-          <picture>
-            <source srcset="/images/settings-activity-dark.png" media="(prefers-color-scheme: dark)">
-            <img src="/images/settings-activity.png" width="600" height="592" loading="lazy" decoding="async" alt="Settings, Activity pane, showing daily online time for the last week">
-          </picture>
-          <figcaption>Activity, in Settings</figcaption>
-        </figure>
+
+        <section class="menu live" id="menu" aria-label="AlwaysOn menu, rebuilt for this page" data-menu>
+          <div class="card">
+            <div class="ring"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19"/><circle class="ring-on" cx="22" cy="22" r="19" pathLength="100" data-ring/></svg><svg class="i" aria-hidden="true"><use href="#i-power" data-ring-icon /></svg></div>
+            <div class="card-text">
+              <p class="card-top"><b data-phase>Off</b><span data-today></span></p>
+              <p class="card-time"><b data-time></b> <span data-time-unit>Not keeping you online</span></p>
+              <p class="card-detail" data-detail></p>
+            </div>
+          </div>
+          <div class="controls">
+            <button class="key main blue" type="button" data-primary><svg class="i" aria-hidden="true"><use href="#i-play" data-primary-icon /></svg><span data-primary-text>Keep Online</span></button>
+            <button class="key" type="button" data-pause-for aria-expanded="false" aria-label="Pause for a set time" hidden><svg class="i " aria-hidden="true"><use href="#i-timer"/></svg></button>
+            <button class="key stop" type="button" data-stop aria-label="Stop session" hidden><svg class="i " aria-hidden="true"><use href="#i-stop"/></svg></button>
+          </div>
+          <div class="chips" role="group" aria-labelledby="chips-title">
+            <p id="chips-title" data-chips-title>Keep online for</p>
+            <div data-chips></div>
+          </div>
+          <div class="notice" data-notice hidden><svg class="i " aria-hidden="true"><use href="#i-clock"/></svg><span data-notice-text></span><button type="button" data-skip hidden></button></div>
+          <button class="strip" type="button" data-open="pulse"><svg class="i " aria-hidden="true"><use href="#i-pulse"/></svg><span class="bars" data-bars><span class="row-label">Pulse Log…</span></span><span class="hint" data-last></span></button>
+          <div class="rows">
+            <button type="button" aria-expanded="false" data-profile><svg class="i " aria-hidden="true"><use href="#i-people"/></svg><span class="row-label">Profile</span><span class="hint" data-profile-name>Work</span><svg class="i small" aria-hidden="true"><use href="#i-chev"/></svg></button>
+            <div class="profiles" role="group" aria-label="Switch profile" data-profiles hidden>
+              <button type="button" aria-pressed="true" data-pick="Work"><svg class="i " aria-hidden="true"><use href="#i-check"/></svg>Work</button>
+              <button type="button" aria-pressed="false" data-pick="Home"><svg class="i " aria-hidden="true"><use href="#i-check"/></svg>Home</button>
+              <p>Switching stops the current session.</p>
+            </div>
+            <button type="button" data-open="until"><svg class="i " aria-hidden="true"><use href="#i-calendar"/></svg><span class="row-label">Keep Online Until…</span></button>
+            <button type="button" data-open="hours"><svg class="i " aria-hidden="true"><use href="#i-gear"/></svg><span class="row-label">Settings…</span></button>
+          </div>
+        </section>
+        <noscript><img class="menu-shot" src="/images/menu.png" width="288" height="352" alt="The AlwaysOn menu during a timed session, with 1:13:00 left, Pause and Stop buttons, and Add time chips"></noscript>
+
+        <nav class="dock live" aria-label="Demo windows">
+          <button type="button" class="d-chat" data-open="chat"><i><svg class="i " aria-hidden="true"><use href="#i-chat"/></svg></i>Chat</button>
+          <button type="button" class="d-hours" data-open="hours"><i><svg class="i " aria-hidden="true"><use href="#i-hours"/></svg></i>Work hours</button>
+          <button type="button" class="d-until" data-open="until"><i><svg class="i " aria-hidden="true"><use href="#i-clock"/></svg></i>Until a time</button>
+          <button type="button" class="d-term" data-open="term"><i><svg class="i " aria-hidden="true"><use href="#i-term"/></svg></i>Terminal</button>
+          <button type="button" class="d-pulse" data-open="pulse"><i><svg class="i " aria-hidden="true"><use href="#i-pulse"/></svg></i>Pulse Log</button>
+        </nav>
+
+        <section class="win feature hours" aria-labelledby="hours-title" tabindex="-1" data-win="hours">
+          <div class="titlebar" data-drag><button class="light close live" type="button" data-close aria-label="Close Schedule"></button><i class="light" aria-hidden="true"></i><i class="light" aria-hidden="true"></i><span>Schedule</span></div>
+          <div class="body">
+            <h2 id="hours-title">Work hours</h2>
+            <p>Sessions start and stop on your schedule. Each weekday can have its own hours, and a break pauses them.</p>
+            <div class="live">
+              <label class="line"><span>Enable Work Hours Schedule</span><input class="switch" type="checkbox" role="switch" data-hours-on></label>
+              <div class="line"><span>Hours</span><span class="times"><label class="sr" for="h-start">Start</label><input id="h-start" type="time" value="09:00" step="900" data-hours-start> to <label class="sr" for="h-end">End</label><input id="h-end" type="time" value="17:00" step="900" data-hours-end></span></div>
+              <label class="line"><span>Break, 12:00 PM to 1:00 PM</span><input class="switch" type="checkbox" role="switch" checked data-hours-break></label>
+              <div class="day" data-scrub>
+                <label for="scrub">Drag through Monday. Nobody touches the Mac while you do.</label>
+                <div class="day-track"><div class="day-blocks" data-day-blocks aria-hidden="true"></div><input id="scrub" type="range" min="0" max="1435" step="5" value="612" data-scrub-input></div>
+                <p class="day-now"><b data-scrub-time>10:12 AM</b> <span data-scrub-state></span></p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="win feature until" aria-labelledby="until-title" tabindex="-1" data-win="until">
+          <div class="titlebar" data-drag><button class="light close live" type="button" data-close aria-label="Close Keep Online Until"></button><i class="light" aria-hidden="true"></i><i class="light" aria-hidden="true"></i><span>Keep Online Until</span></div>
+          <form class="body" data-until>
+            <h2 id="until-title">Keep online until</h2>
+            <p>Starts now and stops at the time you choose, or when a calendar event ends.</p>
+            <div class="live">
+              <div class="seg" role="group" aria-label="End with">
+                <button type="button" aria-pressed="true" data-tab="time">Time</button><button type="button" aria-pressed="false" data-tab="event">Calendar Event</button>
+              </div>
+              <div class="until-big"><svg class="i " aria-hidden="true"><use href="#i-clock"/></svg><p><b data-until-time>11:12 AM</b><span data-until-in>Today · in 1h</span></p></div>
+              <div data-pane="time">
+                <div class="picks" role="group" aria-label="Quick picks"><button type="button" data-in="15">+15m</button><button type="button" data-in="30">+30m</button><button type="button" data-in="60">+1h</button><button type="button" data-in="120">+2h</button><button type="button" data-in="240">+4h</button></div>
+                <div class="fields"><label>Or pick a time<input type="time" data-until-pick></label><label>Label<input type="text" maxlength="24" placeholder="Optional, e.g. Standup" data-until-label></label></div>
+              </div>
+              <div class="events" data-pane="event" hidden data-events></div>
+              <div class="actions"><button class="key" type="button" data-close>Cancel</button><button class="key blue" type="submit" data-until-go>Keep Online Until 11:12 AM</button></div>
+            </div>
+          </form>
+        </section>
+
+        <section class="win feature term" aria-labelledby="term-title" tabindex="-1" data-win="term">
+          <div class="titlebar" data-drag><button class="light close live" type="button" data-close aria-label="Close Terminal"></button><i class="light" aria-hidden="true"></i><i class="light" aria-hidden="true"></i><span id="term-title">Terminal</span></div>
+          <div class="body">
+            <p class="term-about"><code>alwayson run</code> keeps you online while a command runs, and ends the session when it exits.</p>
+            <div class="screen" tabindex="0" role="log" aria-label="Terminal output" data-screen><p><b>$ alwayson run -- make test</b></p><p>214 passed in 14 minutes</p></div>
+            <form class="prompt live" data-prompt><label for="cmd">$<span class="sr"> Command</span></label><input id="cmd" type="text" value="alwayson run -- make test" autocomplete="off" autocapitalize="off" spellcheck="false" data-cmd><button type="submit">Run</button></form>
+            <div class="tries live" role="group" aria-label="Try a command"><button type="button" data-try="alwayson timer 30">timer 30</button><button type="button" data-try="alwayson until 17:30">until 17:30</button><button type="button" data-try="alwayson pause 15">pause 15</button><button type="button" data-try="alwayson status">status</button></div>
+          </div>
+        </section>
+
+        <section class="win feature pulse" aria-labelledby="pulse-title" tabindex="-1" data-win="pulse">
+          <div class="titlebar" data-drag><button class="light close live" type="button" data-close aria-label="Close Pulse Log"></button><i class="light" aria-hidden="true"></i><i class="light" aria-hidden="true"></i><span>Pulse Log</span></div>
+          <div class="body">
+            <h2 id="pulse-title">Pulse Log</h2>
+            <p>Each time AlwaysOn tries to send input. It can't see your Teams or Slack status.</p>
+            <div class="live"><p class="pulse-count"><b data-sent>0</b> posted</p><ol data-pulse-list><li class="none">No input yet. Start a session.</li></ol></div>
+          </div>
+        </section>
+
+        <div class="toast" role="status" data-toast></div>
       </div>
     </section>
 
-    <section class="features" id="features" aria-labelledby="features-title">
-      <h2 id="features-title">Starts and stops on its own</h2>
-      <dl>
-        <div><dt>Adaptive pacing</dt><dd>Sends input only after the Mac has been idle for 1, 2, or 4 minutes. While you type, it sends nothing and wakes about once every couple of minutes.</dd></div>
-        <div><dt>Work hours</dt><dd>Set hours for each day, a daily break, and days off. Sessions start and stop on that schedule.</dd></div>
-        <div><dt>Profiles</dt><dd>Each profile has its own pacing, target apps, sleep prevention, and safety stops. AlwaysOn can switch profiles when you join a Wi-Fi network.</dd></div>
-        <div><dt>Keep online until</dt><dd>Keep online until a set time, until a calendar event ends, or while a macOS Focus is on.</dd></div>
-        <div><dt>Saves energy</dt><dd>Pauses while the Mac sleeps or the screen is locked. In Low Power Mode, or when the Mac runs hot, it doubles the interval, up to 2 minutes.</dd></div>
-        <div><dt>Safety stops</dt><dd>Stops on its own after you've been away too long or when the battery runs low.</dd></div>
-      </dl>
-    </section>
-
-    <section class="how" id="how" aria-labelledby="how-title">
-      <div class="head">
-        <h2 id="how-title">How it works</h2>
-        <p>Many workplace apps set your status from the Mac's idle time. Each input from AlwaysOn resets that time to zero. You choose which input it sends, or alternate between the two.</p>
-      </div>
-      <dl>
-        <div><dt>Mouse event</dt><dd>Sends a mouse event at the pointer's current position. The pointer doesn't move.</dd></div>
-        <div><dt>Shift key</dt><dd>Presses and releases Shift. While another app plays video, AlwaysOn sends Shift instead of mouse input, so the player doesn't show its controls.</dd></div>
-      </dl>
-    </section>
-
-    <section class="cli" id="cli" aria-labelledby="cli-title">
-      <div>
-        <h2 id="cli-title">Stay online while a command runs</h2>
-        <p><code>alwayson run</code> keeps you online while a command runs and ends the session when the command exits. Output goes straight to your terminal, and the helper exits with the command's exit status.</p>
-      </div>
-      <pre tabindex="0" aria-label="Example: alwayson run -- make test"><code><b>$ alwayson run -- make test</b>
-<span># AlwaysOn starts a session. Your status is Available.</span>
-Running 214 tests...
-....................................
-214 passed in 3m 12s
-<span># make exits with status 0, and the session ends.</span></code></pre>
-    </section>
-
-    <section class="download" id="download" aria-labelledby="download-title">
-      <div>
-        <h2 id="download-title">Get AlwaysOn</h2>
-        <a class="btn" href="/download/dmg" data-outbound="download">Download for Mac</a>
+    <section class="install" id="download" aria-labelledby="download-title">
+      <div class="install-head">
+        <h2 id="download-title">Now put it on your real Mac</h2>
+        <a class="btn sun-btn" href="/download/dmg" data-outbound="download"><svg class="i " aria-hidden="true"><use href="#i-down"/></svg>Download for Mac</a>
         <p data-version role="status">A DMG from GitHub Releases</p>
+        <p class="why">Why Open Anyway? Apple only notarizes apps from paid developer accounts, and AlwaysOn is free. Every release is signed with the same certificate and built in public on GitHub. <a href="https://github.com/hafiezul/AlwaysOn#why-macos-asks-you-to-confirm-the-first-launch" data-outbound="github">Read more about the first launch</a></p>
       </div>
-      <div>
-        <ol aria-label="Install steps">
-          <li>Open the DMG and drag AlwaysOn to Applications.</li>
-          <li>The first time, macOS asks you to confirm. Open System Settings &gt; Privacy &amp; Security and click Open Anyway. Updates won't ask again.</li>
-          <li>Allow Accessibility when AlwaysOn asks. It needs this to send input.</li>
-        </ol>
-        <p class="note">Why the extra step? Apple only notarizes apps from paid developer accounts, and AlwaysOn is free. Every release is signed with the same certificate and built in public on GitHub. <a href="https://github.com/hafiezul/AlwaysOn#why-macos-asks-you-to-confirm-the-first-launch" data-outbound="github">Read more about the first launch</a></p>
+      <ol class="steps" aria-label="Install steps">
+        <li>
+          <div class="step-text"><h3>Drag it to Applications</h3><p>Open the DMG and drag AlwaysOn to Applications. Then open it from there.</p></div>
+          <div class="win pic dmg" aria-hidden="true"><div class="titlebar"><i class="light"></i><i class="light"></i><i class="light"></i><span>AlwaysOn</span></div><div class="dmg-in"><p><img src="/images/icon-256.png" width="76" height="76" alt="" loading="lazy">AlwaysOn</p><svg class="i " aria-hidden="true"><use href="#i-arrow"/></svg><p><svg class="folder" viewBox="0 0 76 76"><path fill="#3f9df5" d="M4 18a6 6 0 0 1 6-6h17l7 7h32a6 6 0 0 1 6 6v33a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6z"/><path fill="#7cc1ff" d="M4 29h68v29a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6z"/><path d="m30 55 8-17 8 17M33 49.5h10" fill="none" stroke="#1f78cf" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Applications</p></div></div>
+        </li>
+        <li>
+          <div class="step-text"><h3>Click Open Anyway</h3><p>The first time, macOS says it can't verify the app. Open System Settings &gt; Privacy &amp; Security, scroll to Security, and click Open Anyway. Updates won't ask again.</p></div>
+          <div class="pic pane" aria-hidden="true"><b>Security</b><div class="pane-row"><p>“AlwaysOn” was blocked to protect your Mac.</p><span class="fake-key">Open Anyway</span></div></div>
+        </li>
+        <li>
+          <div class="step-text"><h3>Allow Accessibility</h3><p>AlwaysOn asks for it in its setup window. It needs this to send input. Every other permission is optional.</p></div>
+          <div class="pic pane" aria-hidden="true"><b>Accessibility</b><div class="pane-row"><img src="/images/icon-64.png" width="28" height="28" alt="" loading="lazy"><p>AlwaysOn</p><span class="fake-switch"></span></div></div>
+        </li>
+      </ol>
+    </section>
+
+    <section class="more" aria-labelledby="help">
+      <svg class="edge" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path fill="#0e1b3d" opacity=".16" d="M0 46C260 4 470 22 760 52s470 18 680-32v70H0z"/><path fill="#ffc72c" d="M0 58C260 16 470 34 760 64s470 18 680-32v58H0z"/></svg>
+      <div class="win help" data-help>
+        <div class="titlebar"><i class="light" aria-hidden="true"></i><i class="light" aria-hidden="true"></i><i class="light" aria-hidden="true"></i><h2 id="help">AlwaysOn Help</h2></div>
+        <div class="help-in">
+          <div class="topics live" role="group" aria-label="Help topics"><button type="button" data-topic="how">How it works</button><button type="button" data-topic="way">While you work</button><button type="button" data-topic="apps">Your chat apps</button><button type="button" data-topic="power">Battery and sleep</button><button type="button" data-topic="setups">Home and office</button><button type="button" data-topic="privacy">Privacy</button></div>
+          <div class="topic-text">
+            <article id="t-how"><h3>How it works</h3><p>Many workplace apps set your status from the Mac's idle time. Every 45 seconds, AlwaysOn sends a small input, and that resets the idle time to zero.</p><p>You choose the input. A mouse event goes to where the pointer already is, so the pointer doesn't move. Or AlwaysOn presses and releases Shift. It can also alternate between the two.</p></article>
+            <article id="t-way"><h3>While you work</h3><p>With adaptive pacing, AlwaysOn sends input only after the Mac has been idle for 1, 2, or 4 minutes. While you type, it sends nothing.</p><p>While another app plays video, it sends Shift instead of mouse input, so the player doesn't show its controls.</p><p>Press Option-Command-K in any app to start or pause. You can record your own shortcut.</p></article>
+            <article id="t-apps"><h3>Your chat apps</h3><p>AlwaysOn lists Microsoft Teams, Slack, Zoom, and Discord. You can add any other app on your Mac.</p><p>Turn on target apps to send input only while one of them is running. Or start a session when an app like Zoom opens, and end it when the app quits.</p></article>
+            <article id="t-power"><h3>Battery and sleep</h3><p>AlwaysOn pauses while the Mac sleeps or the screen is locked. In Low Power Mode, or when the Mac runs hot, it doubles the interval, up to 2 minutes.</p><p>It can keep the Mac awake during a session, and dim the built-in display while you're away.</p><p>Two optional safety stops end a session: when you've been away too long, or when the battery runs low.</p></article>
+            <article id="t-setups"><h3>Home and office</h3><p>Each profile keeps its own pacing, target apps, work hours, and safety stops. AlwaysOn can switch profiles when you join a Wi-Fi network.</p><p>A macOS Focus can also keep you online or pick a profile. Shortcuts, Spotlight, and Siri can start and stop sessions.</p></article>
+            <article id="t-privacy"><h3>Privacy</h3><p>Usage statistics are off until you turn them on. They're anonymous and rounded.</p><p>The daily update check sends your AlwaysOn version, your macOS version, and your Mac's chip type, with no ID. You can turn automatic checks off.</p><p>The code is on GitHub under the MIT license.</p></article>
+          </div>
+        </div>
+      </div>
+      <div class="real">
+        <h2>Screenshots from the real app</h2>
+        <p>The desktop above is a rebuild for this page. These are the actual windows.</p>
+        <div class="shots">
+          <figure><img src="/images/menu.png" width="288" height="352" loading="lazy" decoding="async" alt="The AlwaysOn menu during a timed session, with 1:13:00 left, Pause and Stop buttons, and Add time chips"><figcaption>The menu</figcaption></figure>
+          <figure><img src="/images/pulse-log.png" width="580" height="712" loading="lazy" decoding="async" alt="The Pulse Log window listing recent input attempts"><figcaption>Pulse Log</figcaption></figure>
+          <figure><img src="/images/settings-activity.png" width="600" height="592" loading="lazy" decoding="async" alt="Settings, Activity pane, showing daily online time for the last week"><figcaption>Activity, in Settings</figcaption></figure>
+        </div>
       </div>
     </section>
   </main>
 
   <footer class="foot">
-    <span>Free and open source, MIT licensed</span>
+    <span>Free and open source, MIT licensed. By <a href="https://hafiezulzikry.com/">Hafiezul Zikry</a></span>
     <a href="https://github.com/hafiezul/AlwaysOn" data-outbound="github">GitHub</a>
     <a href="https://github.com/hafiezul/AlwaysOn/releases" data-outbound="github">Releases</a>
     <a href="https://buymeacoffee.com/hafiezul" data-outbound="coffee">Buy me a coffee</a>

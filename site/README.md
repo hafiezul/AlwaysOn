@@ -2,11 +2,14 @@
 
 The landing page, served by a Cloudflare Worker with static assets. It fits in the Workers Free plan.
 
-- `public/` holds the page (`index.html`), its styles (`styles.css`), the 404 page, the share image (`og.png`), and `fonts/` (Besley and Archivo, both under the SIL Open Font License, licences beside them). `client/main.js` runs the demo.
-  - The look is shared with [hafiezulzikry.com](https://hafiezulzikry.com): black and white, with Besley Black for names and headings and Archivo for the rest. The page follows the system's light or dark setting.
-  - Colour only carries meaning. Green always means Available and amber always means Away.
-  - The "O" in the name is a status dot. When the visitor holds still for five seconds, it and every status in the list of apps turn Away. With the switch under the name on, the demo sends an input every 4.5 seconds instead and stays green. That's 10 times faster than the app, and the page says so.
-  - With reduced motion, statuses change without animation.
+- `public/` holds the page (`index.html`), its styles (`styles.css`), the 404 page, the share image (`og.png`), and `fonts/` (Gabarito, under the SIL Open Font License, licence beside it). Text inside windows uses the system's UI font.
+- The first screen is a Mac desktop that works. `client/mac.js` is a small model of the Mac and of AlwaysOn's sessions, and `client/desktop.js` draws it into the menu, chat, Schedule, Keep Online Until, Terminal, and Pulse Log windows. `client/main.js` has the rest: downloads, version, stars, help topics, and visit counts.
+  - One second in the demo is one minute, 60 times faster than the app, and the page says so. The demo's chat app shows Away after five idle minutes.
+  - The visitor's own pointer, keys, and touches count as input to the demo Mac, unless they press **Get coffee**. The time slider in Schedule doesn't count either.
+  - The strings in the menu follow the app's own (`AlwaysOn/Sources/Views/Menu*`). Update both when the app's menu changes.
+  - Colour carries meaning: green always means Available and amber always means Away, down to the sun in the wallpaper. The dot also gets clock hands when Away.
+  - From 1120 pixels wide, windows float and can be dragged. Below that, everything is one page and windows open in place under the dock.
+  - Without JavaScript, the windows are laid out as plain text and the menu is a screenshot. With reduced motion, nothing animates.
 - `build.mjs` copies `public/`, the app icon, and the README's screenshots (`../screenshots`, light and dark) into `dist/` and bundles `client/main.js` with esbuild. `node build.mjs --watch` rebuilds on every save, which `npm run dev` uses.
 - `src/worker.js` serves `dist/` and adds these routes. They're listed under `run_worker_first` in `wrangler.jsonc`; without that, a browser that navigates to one gets the 404 page and the Worker never runs.
   - `/download` sends browsers to `/#download`, where the page shows the download section with the install steps and starts the download. Other clients, such as curl, are redirected to the DMG.
