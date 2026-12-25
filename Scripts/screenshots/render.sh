@@ -82,6 +82,10 @@ codesign --force --sign - "$APP" 2>/dev/null
 
 export ALWAYSON_SHOTS_OUT="$REPO/screenshots"
 export ALWAYSON_SHOTS_HISTORY="$WORK/activity-history.json"
+# The views show the current time. A time zone where it's now early afternoon
+# makes that a plausible working hour whenever this runs.
+OFFSET=$((13 - 10#$(date -u +%H)))
+if [ "$OFFSET" -ge 0 ]; then export TZ="Etc/GMT-$OFFSET"; else export TZ="Etc/GMT+$((-OFFSET))"; fi
 # en_US keeps dates and times consistent with the English README
 "$APP/Contents/MacOS/AlwaysOnShots" -AppleLocale en_US -AppleLanguages '(en)'
 "$APP/Contents/MacOS/AlwaysOnShots" --dark -AppleLocale en_US -AppleLanguages '(en)'
