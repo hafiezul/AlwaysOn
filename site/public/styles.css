@@ -441,6 +441,7 @@ html:not(.js) .pages > * + * { margin-top: 28px; }
 /* The desktop: fills the screen and never scrolls ---------------------------------------- */
 
 .fit, .fit body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+.fit .bar-page { display: none; } /* the desktop icons open these */
 .fit .desk { position: fixed; inset: var(--bar) 0 0; }
 .fit .stage { max-width: none; height: 100%; margin: 0; }
 .fit .copy, .fit .coffee { padding: 0; background: none; color: inherit; box-shadow: none; }
