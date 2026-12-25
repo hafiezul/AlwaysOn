@@ -138,7 +138,7 @@ enum Shots {
                 .strokeBorder(Color(nsColor: .separatorColor), lineWidth: 0.5))
         let host = NSHostingView(rootView: panel)
         let size = host.fittingSize
-        let window = NSWindow(contentRect: NSRect(origin: .zero, size: size),
+        let window = ShotWindow(contentRect: NSRect(origin: .zero, size: size),
                               styleMask: [.borderless], backing: .buffered, defer: false)
         window.isOpaque = false
         window.backgroundColor = .clear
@@ -150,7 +150,7 @@ enum Shots {
 
     /// A titled window, drawn with its title bar but never ordered on screen
     static func renderWindow<V: View>(_ view: V, title: String, size: NSSize, name: String) {
-        let window = NSWindow(contentRect: NSRect(origin: .zero, size: size),
+        let window = ShotWindow(contentRect: NSRect(origin: .zero, size: size),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable],
                               backing: .buffered, defer: false)
         window.title = title
@@ -186,12 +186,15 @@ enum Shots {
     }
 
     /// Draws a view into a 2x bitmap and writes it as a PNG
+    /// Pixels per point. 4x stays sharp when a screenshot is enlarged on a Retina display
+    static let pixelScale: CGFloat = 4
+
     static func write(view: NSView, name: String, cornerRadius: CGFloat = 0) {
         view.layoutSubtreeIfNeeded()
         view.displayIfNeeded()
         let bounds = view.bounds
         guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil,
-                                         pixelsWide: Int(bounds.width * 2), pixelsHigh: Int(bounds.height * 2),
+                                         pixelsWide: Int(bounds.width * pixelScale), pixelsHigh: Int(bounds.height * pixelScale),
                                          bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
                                          colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return }
         rep.size = bounds.size
@@ -201,4 +204,11 @@ enum Shots {
         try? data.write(to: out.appendingPathComponent("\(name).png"))
         print("wrote screenshots/\(name).png (\(Int(bounds.width))x\(Int(bounds.height)) pt)")
     }
+}
+
+/// A window that reports the screenshots' scale, so SwiftUI draws text and
+/// symbols at that resolution. Otherwise they're drawn at the display's 2x and
+/// only enlarged.
+private final class ShotWindow: NSWindow {
+    override var backingScaleFactor: CGFloat { Shots.pixelScale }
 }
