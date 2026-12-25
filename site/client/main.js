@@ -1,12 +1,10 @@
-// AlwaysOn's page: the status demo, the download link from /download, the
-// latest version and star count, and the anonymous visit counts. Nothing is
-// stored in the browser, and the page reads fine without any of this.
+// AlwaysOn's page: the playable desktop (desktop.js), the download link from
+// /download, the latest version and star count, and the anonymous visit
+// counts. Nothing is stored in the browser, and the page reads fine without
+// any of this.
+import { setupDesktop } from "./desktop.js";
 
-const root = document.documentElement;
 const $ = (selector) => document.querySelector(selector);
-
-const AWAY_AFTER = 5000; // how long the demo waits before the status turns Away
-const SEND_EVERY = 4500; // the app's 45 seconds, ten times faster
 
 // One random ID per page load, so a visit's events share a PostHog session
 const visit = uuidv7();
@@ -18,7 +16,8 @@ document.addEventListener("click", (event) => {
 });
 
 if (location.hash === "#download") startDownload();
-setupDemo();
+setupDesktop();
+setupHelp();
 loadLatest();
 
 // /download sends browsers here, so the download starts the way it does from
@@ -37,50 +36,19 @@ function startDownload() {
   history.replaceState(null, "", location.pathname); // a reload shouldn't download again
 }
 
-// Demo: every status on the page turns Away when the visitor stops moving.
-// With the switch on, it sends an input before that can happen, like the app.
-function setupDemo() {
-  const toggle = $("[data-switch]");
-  const text = $("[data-demo-text]");
-  let on = false;
-  let sent = 0;
-  let timer;
-
-  const describe = () => {
-    text.textContent = on
-      ? `Now hold still. Inputs sent: ${sent}. The demo runs 10 times faster than the app.`
-      : "Hold still for five seconds and your status turns Away. Switch AlwaysOn on and it won't.";
-  };
-  const send = () => {
-    sent += 1;
-    describe();
-    root.classList.remove("sent");
-    void root.offsetWidth; // restarts the ring
-    root.classList.add("sent");
-    timer = setTimeout(send, SEND_EVERY);
-  };
-  const wake = () => {
-    root.classList.remove("idle");
-    clearTimeout(timer);
-    timer = on ? setTimeout(send, SEND_EVERY) : setTimeout(() => root.classList.add("idle"), AWAY_AFTER);
-  };
-
-  toggle.addEventListener("click", () => {
-    on = !on;
-    sent = 0;
-    toggle.setAttribute("aria-checked", String(on));
-    describe();
-    wake();
-  });
-
-  describe();
-  $("[data-demo]").hidden = false;
-  setTimeout(() => {
-    wake();
-    for (const type of ["pointermove", "pointerdown", "keydown", "scroll", "touchmove"]) {
-      addEventListener(type, wake, { passive: true });
+// Help shows one topic at a time beside its list
+function setupHelp() {
+  const help = $("[data-help]");
+  const buttons = [...help.querySelectorAll("[data-topic]")];
+  const show = (name) => {
+    for (const button of buttons) {
+      const current = button.dataset.topic === name;
+      button.setAttribute("aria-pressed", String(current));
+      $("#t-" + button.dataset.topic).classList.toggle("current", current);
     }
-  }, 900);
+  };
+  for (const button of buttons) button.addEventListener("click", () => show(button.dataset.topic));
+  show("how");
 }
 
 // Latest version and star count, from the Worker -------------------------------

@@ -1,26 +1,31 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-presence="away">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Page not found: AlwaysOn</title>
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ffffff">
   <link rel="icon" type="image/png" href="/images/icon-64.png">
   <link rel="apple-touch-icon" href="/images/icon-256.png">
-  <link rel="preload" href="/fonts/besley.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/styles.css">
 </head>
-<body class="idle">
-  <header class="top">
-    <a class="home-link" href="https://hafiezulzikry.com/"><svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="8" /><path d="M28 30v60M28 60h24M52 30v60M64 30h28L64 90h28" /></svg>Hafiezul Zikry</a>
-  </header>
-  <main class="lost">
-    <h1><span class="sr">Page not found</span><span class="wordmark" aria-hidden="true">4<svg class="g-dot" viewBox="0 0 100 100" aria-hidden="true"><circle class="g-ring" cx="50" cy="50" r="50" /><circle cx="50" cy="50" r="50" /><path d="M50 24v28l17 12" pathLength="1" /></svg>4</span></h1>
-    <p class="lead">There's nothing at this address.</p>
-    <a class="btn" href="/">Go to AlwaysOn</a>
+<body>
+  <header class="bar"><a class="bar-name" href="/"><img src="/images/icon-64.png" width="20" height="20" alt="">AlwaysOn</a></header>
+  <main class="desk lost">
+    <svg class="wall" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <circle class="sun-rim" cx="800" cy="520" r="372"/>
+      <circle class="sun" cx="800" cy="520" r="318"/>
+      <path fill="#0e1b3d" opacity=".1" d="M0 706C190 640 330 668 520 726S900 806 1100 690s250-120 340-96v306H0z"/>
+      <path fill="#ff7a5e" d="M0 716C190 650 330 678 520 736S900 816 1100 700s250-120 340-96v296H0z"/>
+      <path fill="#0e1b3d" opacity=".12" d="M0 806c150-70 270-60 420-20s330 40 520-36 340-60 500 24v126H0z"/>
+      <path fill="#ffc72c" d="M0 816c150-70 270-60 420-20s330 40 520-36 340-60 500 24v116H0z"/>
+      <path fill="#0e1b3d" opacity=".12" d="M0 832c200 44 380 34 600-4s420-50 840 18v54H0z"/>
+      <path fill="#1b45e0" d="M0 842c200 44 380 34 600-4s420-50 840 18v44H0z"/>
+    </svg>
+    <div class="win"><div class="titlebar"><i class="light" aria-hidden="true"></i><i class="light" aria-hidden="true"></i><i class="light" aria-hidden="true"></i><span>404</span></div>
+      <div class="body"><h1>This page is away</h1><p>There's nothing at this address.</p><a class="btn" href="/">Go to AlwaysOn</a></div></div>
   </main>
 </body>
 </html>
